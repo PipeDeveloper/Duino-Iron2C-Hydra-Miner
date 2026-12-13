@@ -38,7 +38,7 @@ jobs:
       matrix:
         environment: [wemos_d1_mini, wemos_d1_r2, nodemcu_v1, nodemcu_v2, esp12e, esp12f, generic_esp8266_4mb, worker, worker168, worker168p, worker328p]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
