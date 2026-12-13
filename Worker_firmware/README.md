@@ -15,22 +15,29 @@ Select the sketch for the MCU fitted to the PCB. All three workers speak Hydra I
 | Release target | Chip flash (bytes) | Program flash used (bytes) | Global SRAM (bytes) | Median compute time (s) | H/s at 16 MHz |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | ATmega8 1.1.0 | 8,192 | 6,264 | 392 | 1.152152 | **868.8** |
-| ATmega168 1.1.0 | 16,384 | 14,358 | 392 | 0.517104 | **1,935.8** |
-| ATmega168P / 168PA 1.1.0 | 16,384 | 14,358 | 392 | 0.517104 | **1,935.8** |
+| ATmega168P 1.1.0 | 16,384 | 14,358 | 392 | 0.517104 | **1,935.8** |
 | ATmega328P 1.2.0 | 32,768 | 29,120 | 614 | 0.296328 | **3,378.0** |
 
 **Build settings.** The table uses MiniCore 3.1.3, AVR-GCC 7.3.0, external 16 MHz, LTO enabled and no bootloader. For the ATmega8 and ATmega168 family, selecting the MiniCore UART0 bootloader produced the same application sizes and left 1,544 and 1,642 bytes of usable sketch space, respectively. The repository's PlatformIO environments `worker`, `worker168` and `worker168p` also compiled successfully and matched the flash, SRAM and nonce-1000 timings in the table.
 
 **Benchmark method.** The full worker ran under simavr. The test supplied the same I²C job frames as the master, polled the TWI interrupt handler at approximately 40 ms intervals, requested device identification during each job and verified the result nonce, job ID and response CRC. After a nonce-50 warm-up, the median of three nonce-1000 jobs gives the time for 1,001 candidates. Divide 1,001 by that time in seconds for H/s. These are simulated worker compute rates. Pool and network delays are excluded.
 
-The ATmega8 result was measured with the ATmega8 simulator model. MiniCore builds distinct images for ATmega168 and ATmega168P/PA. The P and PA use the same binary and simulator core. The ATmega328P row comes from the [previous benchmark of release 1.2.0](ATmega328P_Worker_firmware/README.md#atmega328p-performance).
+The ATmega168P row uses the P-target build. ATmega168PA shares that build. For an ATmega168, select the separate non-P target in the [family guide](ATmega168_Worker_firmware/README.md#arduino-ide). The [ATmega328P guide](ATmega328P_Worker_firmware/README.md#performance) also reports the Uno R3 memory footprint and a longer nonce-10,000 test.
 
 ## Arduino IDE
 
 1. Extract the project and open the `.ino` inside the selected worker folder. Keep the headers, C++ files and any uppercase `.S` assembly files together.
 2. Add the [MiniCore package index](https://mcudude.github.io/MiniCore/package_MCUdude_MiniCore_index.json) to **Preferences → Additional Boards Manager URLs**, then install **MiniCore 3.1.3** in Boards Manager. For a factory Uno R3, install **Arduino AVR Boards** instead.
-3. Select the board and variant from the table. With MiniCore, select the physical clock, enable LTO, and choose the bootloader option that matches your upload method. Set the slot in the worker's `Config.h` if using a fixed address.
+3. Select the board and variant from the table. With MiniCore, select the physical clock, enable LTO, and choose the bootloader option that matches your upload method. In the selected sketch folder, edit `Config.h`. Keep `#define WORKER_SLOT 0` for a shared image with EEPROM assignment, or replace `0` with a unique slot from 1 to 36 before compiling.
 4. Click **Verify** to compile. Record the bytes in **Sketch uses … bytes of program storage space**. To upload through an existing bootloader select the serial port and click **Upload**. For ISP select your programmer and **Sketch → Upload Using Programmer**.
+
+## Arduino CLI
+
+Each worker guide provides the board identifier, clock options, compile command and upload command for its supported profiles. Run the commands from the selected sketch folder.
+
+- [ATmega8 / 8A — external 16 MHz UART or internal 8 MHz ISP](ATmega8_Worker_firmware/README.md#arduino-cli)
+- [ATmega168 family — non-P and P/PA variants](ATmega168_Worker_firmware/README.md#arduino-cli)
+- [ATmega328P — MiniCore ISP or an Arduino Uno R3](ATmega328P_Worker_firmware/README.md#arduino-cli)
 
 ## PlatformIO
 
