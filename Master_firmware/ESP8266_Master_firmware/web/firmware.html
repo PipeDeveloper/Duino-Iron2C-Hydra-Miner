@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0F1115">
+<link rel="icon" type="image/svg+xml" href="/hydra.svg?v={{VERSION}}">
+<link rel="stylesheet" href="/gestion.css?v={{VERSION}}">
+<title>Firmware Update · Duino Iron2C Hydra Miner</title>
+</head>
+<body class="firmware"><main>
+{{HEADER}}
+<h1>Firmware Update</h1>
+<div class="settings-layout">
+{{SETTINGS_MENU}}
+<section class="card"><h2>ESP8266 Master</h2><p>Installed version <strong id="version">…</strong></p>
+<p>Use the ESP8266 application image for this 4 MB board with the same flash layout.</p>
+<form id="form"><label for="firmwareImage">Controller firmware (.bin)</label>
+<div class="file"><input type="file" id="firmwareImage" hidden accept=".bin"><button type="button" id="choose">Choose file</button><span id="filename" role="status">No file selected</span></div>
+<p><button id="upload">Install and restart</button></p></form><progress id="progress" value="0" max="100" hidden></progress><p id="msg" role="status"></p></section></div>
+{{FOOTER}}
+</main><script src="/ui.js?v={{VERSION}}"></script><script>
+'use strict';
+el('version').textContent='{{VERSION}}';
+el('choose').onclick=()=>el('firmwareImage').click();
+el('firmwareImage').onchange=()=>{
+ const file=el('firmwareImage').files[0];
+ el('filename').textContent=file?file.name:ui.t('No file selected');
+ ui.say(el('msg'),'');
+};
+ui.changed=()=>{if(!el('firmwareImage').files.length)el('filename').textContent=ui.t('No file selected');};
+function crc32(bytes){let crc=0xffffffff;for(const b of bytes){crc^=b;for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}return ((~crc)>>>0).toString(16).padStart(8,'0');}
+el('form').onsubmit=async e=>{e.preventDefault();
+ const file=el('firmwareImage').files[0], uploadButton=el('upload'),p=el('progress'),m=el('msg');if(!file){ui.say(m,'Select an ESP8266 application binary.');return;}
+ uploadButton.disabled=el('choose').disabled=true;p.hidden=false;p.value=0;
+ try{
+  if(file.size<16||file.size>4*1024*1024||!file.name.endsWith('.bin'))throw Error('Select an ESP8266 application binary.');
+  ui.say(m,'Checking image…');const bytes=new Uint8Array(await file.arrayBuffer());
+  if(bytes[0]!==0xe9)throw Error('Invalid firmware header.');
+  const r=await fetch('/api/preparar',{method:'POST',headers:{'X-Duco-Accion':'panel'},body:new URLSearchParams({bytes:String(file.size),crc:crc32(bytes)})});
+  const token=await r.text();if(!r.ok)throw Error(token);
+  ui.say(m,'Uploading firmware…');
+  const fd=new FormData();fd.append('firmware',file);
+  const reply=await new Promise((ok,fail)=>{
+   const x=new XMLHttpRequest();x.open('POST','/api/firmware');x.setRequestHeader('X-Duco-Accion','panel');x.setRequestHeader('X-Duco-Carga',token);
+   x.upload.onprogress=e=>{if(e.lengthComputable)p.value=100*e.loaded/e.total;};
+   x.onload=()=>x.status===200?ok(x.responseText):fail(Error(x.responseText||'Upload rejected.'));
+   x.onerror=()=>fail(Error('Connection lost. Check the installed version when the dashboard returns.'));x.send(fd);});
+  p.value=100;ui.say(m,reply);
+ }catch(err){ui.error(m,err);uploadButton.disabled=el('choose').disabled=false;}
+};
+</script></body></html>

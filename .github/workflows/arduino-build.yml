@@ -1,0 +1,113 @@
+name: Arduino CLI Build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Master_firmware/**'
+      - 'Worker_firmware/**'
+      - '!**/*.md'
+      - '.github/workflows/arduino-build.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'Master_firmware/**'
+      - 'Worker_firmware/**'
+      - '!**/*.md'
+      - '.github/workflows/arduino-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Arduino CLI · ${{ matrix.target }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: 'D1 mini and D1 R2'
+            core: 'esp8266:esp8266@3.1.2'
+            fqbn: 'esp8266:esp8266:d1_mini:eesz=4M1M,xtal=80'
+            sketch: Master_firmware/ESP8266_Master_firmware
+          - target: 'NodeMCU 1.0 and V2'
+            core: 'esp8266:esp8266@3.1.2'
+            fqbn: 'esp8266:esp8266:nodemcuv2:eesz=4M1M,xtal=80'
+            sketch: Master_firmware/ESP8266_Master_firmware
+          - target: 'ESP-12E, ESP-12F and generic 4 MB'
+            core: 'esp8266:esp8266@3.1.2'
+            fqbn: 'esp8266:esp8266:generic:eesz=4M1M,FlashMode=dio,FlashFreq=40,xtal=80,led=2'
+            sketch: Master_firmware/ESP8266_Master_firmware
+          - target: 'ATmega8 16 MHz UART'
+            core: 'MiniCore:avr@3.1.3'
+            fqbn: 'MiniCore:avr:8:clock=16MHz_external,bootloader=uart0,eeprom=keep,LTO=Os_flto'
+            sketch: Worker_firmware/ATmega8_Worker_firmware
+          - target: 'ATmega8 8 MHz ISP'
+            core: 'MiniCore:avr@3.1.3'
+            fqbn: 'MiniCore:avr:8:clock=8MHz_internal,bootloader=no_bootloader,eeprom=keep,LTO=Os_flto'
+            sketch: Worker_firmware/ATmega8_Worker_firmware
+          - target: 'ATmega168'
+            core: 'MiniCore:avr@3.1.3'
+            fqbn: 'MiniCore:avr:168:variant=modelNonP,clock=16MHz_external,bootloader=uart0,LTO=Os_flto'
+            sketch: Worker_firmware/ATmega168_Worker_firmware
+          - target: 'ATmega168P and PA'
+            core: 'MiniCore:avr@3.1.3'
+            fqbn: 'MiniCore:avr:168:variant=modelP,clock=16MHz_external,bootloader=uart0,LTO=Os_flto'
+            sketch: Worker_firmware/ATmega168_Worker_firmware
+          - target: 'ATmega328P MiniCore'
+            core: 'MiniCore:avr@3.1.3'
+            fqbn: 'MiniCore:avr:328:variant=modelP,clock=16MHz_external,bootloader=no_bootloader,LTO=Os_flto'
+            sketch: Worker_firmware/ATmega328P_Worker_firmware
+          - target: 'ATmega328P Arduino Uno'
+            core: 'arduino:avr@1.8.6'
+            fqbn: 'arduino:avr:uno'
+            sketch: Worker_firmware/ATmega328P_Worker_firmware
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+        with:
+          version: '1.6.0'
+      - name: Cache downloaded toolchains and libraries
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.arduino15/staging
+            ~/Arduino/libraries
+          key: arduino-downloads-v1-${{ runner.os }}-${{ matrix.core }}-${{ hashFiles('.github/workflows/arduino-build.yml') }}
+      - name: Install board core and libraries
+        shell: bash
+        env:
+          CORE: ${{ matrix.core }}
+        run: |
+          case "$CORE" in
+            esp8266:*) index=https://arduino.esp8266.com/stable/package_esp8266com_index.json ;;
+            MiniCore:*) index=https://mcudude.github.io/MiniCore/package_MCUdude_MiniCore_index.json ;;
+            *) index='' ;;
+          esac
+          args=()
+          if [[ -n "$index" ]]; then args+=(--additional-urls "$index"); fi
+          arduino-cli core update-index "${args[@]}"
+          arduino-cli core install "$CORE" "${args[@]}"
+          if [[ "$CORE" == esp8266:* ]]; then
+            arduino-cli lib install 'ArduinoJson@7.4.3'
+          fi
+      - name: Compile sketch and record memory usage
+        shell: bash
+        env:
+          BOARD: ${{ matrix.fqbn }}
+          SKETCH: ${{ matrix.sketch }}
+        run: |
+          arduino-cli compile --no-color --fqbn "$BOARD" "$SKETCH" | tee "$RUNNER_TEMP/build.log"
+          {
+            echo "### $BOARD"
+            echo '```text'
+            grep -Ei 'sketch uses|global variables use|bytes|^.*(DATA|RODATA|BSS|ICACHE|IRAM|IROM)[[:space:]]+[0-9]+' "$RUNNER_TEMP/build.log" || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

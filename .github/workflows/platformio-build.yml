@@ -1,0 +1,66 @@
+name: PlatformIO Build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Master_firmware/**'
+      - 'Worker_firmware/**'
+      - 'platformio.ini'
+      - 'platformio/**'
+      - '!**/*.md'
+      - '.github/workflows/platformio-build.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'Master_firmware/**'
+      - 'Worker_firmware/**'
+      - 'platformio.ini'
+      - 'platformio/**'
+      - '!**/*.md'
+      - '.github/workflows/platformio-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: PlatformIO · ${{ matrix.environment }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: [wemos_d1_mini, wemos_d1_r2, nodemcu_v1, nodemcu_v2, esp12e, esp12f, generic_esp8266_4mb, worker, worker168, worker168p, worker328p]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Cache PlatformIO dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.platformio/packages
+            ~/.platformio/platforms
+            .pio/libdeps
+          key: pio-v1-${{ runner.os }}-${{ matrix.environment }}-${{ hashFiles('**/*.ini') }}
+      - name: Install PlatformIO
+        run: python -m pip install platformio==6.1.19
+      - name: Compile and record memory usage
+        shell: bash
+        env:
+          TARGET: ${{ matrix.environment }}
+        run: |
+          pio run --environment "$TARGET" | tee "$RUNNER_TEMP/build.log"
+          {
+            echo "### $TARGET"
+            echo '```text'
+            grep -E '^(RAM|Flash):' "$RUNNER_TEMP/build.log" || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

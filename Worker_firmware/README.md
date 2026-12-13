@@ -1,0 +1,54 @@
+# AVR worker firmware
+
+Select the sketch for the MCU fitted to the PCB. All three workers speak Hydra I²C protocol v1 and can share a bus. The controller assigns jobs independently to each enabled slot.
+
+| Worker and build guide | Firmware | Arduino IDE selection (MiniCore) | PlatformIO environment |
+| --- | --- | --- | --- |
+| [ATmega8 / 8A](ATmega8_Worker_firmware/README.md) | 1.1.0 | ATmega8 | `worker` |
+| [ATmega168 family](ATmega168_Worker_firmware/README.md) | 1.1.0 | ATmega168 → 168 / 168A for ATmega168, 168P / 168PA for P or PA | `worker168` / `worker168p` |
+| [ATmega328P](ATmega328P_Worker_firmware/README.md) | 1.2.0 | ATmega328 → 328P / 328PA, or Arduino AVR Boards → Arduino Uno for a factory Uno R3 | `worker328p` |
+
+## Program flash and hashrate
+
+**Program flash** is the number of bytes occupied by the compiled application. **Chip flash** is the physical capacity. A bootloader reduces the space available to the sketch. **H/s** is the number of nonce candidates checked per second by one worker.
+
+| Release target | Chip flash (bytes) | Program flash used (bytes) | Global SRAM (bytes) | Median compute time (s) | H/s at 16 MHz |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ATmega8 1.1.0 | 8,192 | 6,264 | 392 | 1.152152 | **868.8** |
+| ATmega168 1.1.0 | 16,384 | 14,358 | 392 | 0.517104 | **1,935.8** |
+| ATmega168P / 168PA 1.1.0 | 16,384 | 14,358 | 392 | 0.517104 | **1,935.8** |
+| ATmega328P 1.2.0 | 32,768 | 29,120 | 614 | 0.296328 | **3,378.0** |
+
+**Build settings.** The table uses MiniCore 3.1.3, AVR-GCC 7.3.0, external 16 MHz, LTO enabled and no bootloader. For the ATmega8 and ATmega168 family, selecting the MiniCore UART0 bootloader produced the same application sizes and left 1,544 and 1,642 bytes of usable sketch space, respectively. The repository's PlatformIO environments `worker`, `worker168` and `worker168p` also compiled successfully and matched the flash, SRAM and nonce-1000 timings in the table.
+
+**Benchmark method.** The full worker ran under simavr. The test supplied the same I²C job frames as the master, polled the TWI interrupt handler at approximately 40 ms intervals, requested device identification during each job and verified the result nonce, job ID and response CRC. After a nonce-50 warm-up, the median of three nonce-1000 jobs gives the time for 1,001 candidates. Divide 1,001 by that time in seconds for H/s. These are simulated worker compute rates. Pool and network delays are excluded.
+
+The ATmega8 result was measured with the ATmega8 simulator model. MiniCore builds distinct images for ATmega168 and ATmega168P/PA. The P and PA use the same binary and simulator core. The ATmega328P row comes from the [previous benchmark of release 1.2.0](ATmega328P_Worker_firmware/README.md#atmega328p-performance).
+
+## Arduino IDE
+
+1. Extract the project and open the `.ino` inside the selected worker folder. Keep the headers, C++ files and any uppercase `.S` assembly files together.
+2. Add the [MiniCore package index](https://mcudude.github.io/MiniCore/package_MCUdude_MiniCore_index.json) to **Preferences → Additional Boards Manager URLs**, then install **MiniCore 3.1.3** in Boards Manager. For a factory Uno R3, install **Arduino AVR Boards** instead.
+3. Select the board and variant from the table. With MiniCore, select the physical clock, enable LTO, and choose the bootloader option that matches your upload method. Set the slot in the worker's `Config.h` if using a fixed address.
+4. Click **Verify** to compile. Record the bytes in **Sketch uses … bytes of program storage space**. To upload through an existing bootloader select the serial port and click **Upload**. For ISP select your programmer and **Sketch → Upload Using Programmer**.
+
+## PlatformIO
+
+Open the **repository root** or one **individual sketch directory**. This overview directory groups the sketches. In VS Code select **PlatformIO → Project Tasks → target environment → General → Build**. Run **Upload** with the target connected. The supplied AVR environments select a 16 MHz clock and USBasp. Check the clock against the actual AVR before uploading.
+
+For example, from the repository root, compile and upload an ATmega168P/PA with:
+
+~~~sh
+pio run -e worker168p
+pio run -e worker168p -t upload
+~~~
+
+Use the matching environment from the table for other MCUs. Read **Flash: … (used … bytes …)** in the build summary. Record the used bytes, environment, clock and toolchain when comparing results across platforms.
+
+## Measuring H/s on a physical worker
+
+1. Assign a unique slot, check the detected model and firmware on the dashboard, and select **Settings → Mining Settings → Mining → Local diagnostics**. Save the settings. This changes the operating mode for the entire rig.
+2. On the master's 115200-baud serial monitor, skip the initial nonce-50 job. For the same slot, record the `H/s` field for 30 completed nonce-1000 jobs. The rate includes nonce zero: **1,001 / AVR compute time in seconds**. The cycle time includes additional waiting.
+3. Report the median H/s, the actual clock and the firmware version. Compare chips using the same vector and bus configuration. To resume pool jobs, select **Mine in pool** and save.
+
+[Project overview](../README.md) · [Master build and setup](../Master_firmware/ESP8266_Master_firmware/README.md)

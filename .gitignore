@@ -1,0 +1,47 @@
+# Local builds and tool state
+.pio/
+.pioenvs/
+.piolibdeps/
+__pycache__/
+*.pyc
+.vscode/
+.idea/
+.cache/
+.build/
+build/
+out/
+*.bin
+*.elf
+*.hex
+*.eep
+*.ino.cpp
+*.lst
+*.map
+*.o
+*.a
+*.d
+*.log
+compile_commands.json
+
+# Private configuration and filesystem exports
+.env
+.env.*
+secrets.h
+arduino_secrets.h
+Configuracion.local.h
+duco.cfg
+duco.tmp
+data/
+
+# OS metadata
+.DS_Store
+Thumbs.db
+
+# Local packaging, previews and credentials
+Hydra-Miner-Preview.html
+dist/
+*.zip
+*.uf2
+*.pem
+*.key
+Config.local.h
