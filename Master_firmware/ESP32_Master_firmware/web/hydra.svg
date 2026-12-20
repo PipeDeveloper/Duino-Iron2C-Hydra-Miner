@@ -1,0 +1,223 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+  <title>Duino IRON2C Hydra Miner Logo - Flat Gold</title>
+  <desc>Flat design vector logo in solid black and flat gold (#D4AF37), no shadows, no gradients, no glows, no textures.</desc>
+
+  <defs>
+    <style>
+      .gold-fill { fill: #D4AF37; }
+      .gold-stroke { stroke: #D4AF37; }
+      .dark-fill { fill: #101010; }
+      .dark-stroke { stroke: #101010; }
+    </style>
+
+    
+    <g id="avr-pin-v-flat">
+      <rect x="-3.3" y="-5.5" width="6.6" height="11" rx="1.2" class="gold-fill" />
+    </g>
+    <g id="avr-pin-h-flat">
+      <rect x="-5.5" y="-3.3" width="11" height="6.6" rx="1.2" class="gold-fill" />
+    </g>
+
+    
+    <g id="avr-pins-top-flat">
+      <use href="#avr-pin-v-flat" x="-21.5" y="-39.5" />
+      <use href="#avr-pin-v-flat" x="-7.2" y="-39.5" />
+      <use href="#avr-pin-v-flat" x="7.2" y="-39.5" />
+      <use href="#avr-pin-v-flat" x="21.5" y="-39.5" />
+    </g>
+    <g id="avr-pins-bottom-flat">
+      <use href="#avr-pin-v-flat" x="-21.5" y="39.5" />
+      <use href="#avr-pin-v-flat" x="-7.2" y="39.5" />
+      <use href="#avr-pin-v-flat" x="7.2" y="39.5" />
+      <use href="#avr-pin-v-flat" x="21.5" y="39.5" />
+    </g>
+    <g id="avr-pins-left-flat">
+      <use href="#avr-pin-h-flat" x="-39.5" y="-21.5" />
+      <use href="#avr-pin-h-flat" x="-39.5" y="-7.2" />
+      <use href="#avr-pin-h-flat" x="-39.5" y="7.2" />
+      <use href="#avr-pin-h-flat" x="-39.5" y="21.5" />
+    </g>
+    <g id="avr-pins-right-flat">
+      <use href="#avr-pin-h-flat" x="39.5" y="-21.5" />
+      <use href="#avr-pin-h-flat" x="39.5" y="-7.2" />
+      <use href="#avr-pin-h-flat" x="39.5" y="7.2" />
+      <use href="#avr-pin-h-flat" x="39.5" y="21.5" />
+    </g>
+
+    
+    <g id="avr-core-flat">
+      <rect x="-34.5" y="-35.5" width="69" height="71" rx="8" class="gold-fill" />
+      <rect x="-29" y="-30" width="58" height="60" rx="5" class="dark-fill" />
+      <rect x="-24.5" y="-25.5" width="49" height="51" rx="3" fill="none" class="gold-stroke" stroke-width="1.5" />
+      <rect x="-11.5" y="-12" width="23" height="24" rx="2" class="gold-fill" />
+    </g>
+
+    
+    <g id="horns-center-flat">
+      <path d="M -24,-34 C -35,-48 -35,-64 -24,-77 C -28,-63 -25,-48 -11,-34 Z" class="gold-fill" />
+      <path d="M 24,-34 C 35,-48 35,-64 24,-77 C 28,-63 25,-48 11,-34 Z" class="gold-fill" />
+    </g>
+
+    <g id="horns-swept-right-flat">
+      <path d="M -16,-34 C -4,-49 9,-58 24,-63 C 14,-53 4,-44 -1,-34 Z" class="gold-fill" />
+      <path d="M 7,-34 C 22,-47 39,-55 56,-60 C 44,-49 33,-42 23,-34 Z" class="gold-fill" />
+    </g>
+
+    <g id="horns-mid-right-flat">
+      <path d="M -23,-34 C -20,-48 -12,-57 -2,-62 C -7,-51 -9,-43 -9,-34 Z" class="gold-fill" />
+      <path d="M 6,-34 C 12,-48 20,-56 30,-61 C 25,-50 22,-42 20,-34 Z" class="gold-fill" />
+    </g>
+
+    
+    <g id="master-pin-v-flat">
+      <rect x="-7.1" y="-9.5" width="14.2" height="19" rx="1.8" class="gold-fill" />
+    </g>
+    <g id="master-pin-h-flat">
+      <rect x="-9.5" y="-7.1" width="19" height="14.2" rx="1.8" class="gold-fill" />
+    </g>
+
+    
+    <g id="all-hydra-ribbons-flat">
+      <path d="M 297,687.2 C 320,687.2 336,646.7 365,646.7 L 406,646.7" />
+      <path d="M 297,708.8 C 326,708.8 342,673.5 371,673.5 L 406,673.5" />
+      <path d="M 703,687.2 C 680,687.2 664,646.7 635,646.7 L 594,646.7" />
+      <path d="M 703,708.8 C 674,708.8 658,673.5 629,673.5 L 594,673.5" />
+
+      <path d="M 248,541.8 C 304,541.8 328,593.0 374,593.0 L 406,593.0" />
+      <path d="M 248,566.5 C 296,566.5 320,619.9 368,619.9 L 406,619.9" />
+      <path d="M 752,541.8 C 696,541.8 672,593.0 626,593.0 L 594,593.0" />
+      <path d="M 752,566.5 C 704,566.5 680,619.9 632,619.9 L 594,619.9" />
+
+      <path d="M 276,403.0 C 338,403.0 345,455.0 362,488.0 C 376,516.0 398,536.0 422,562.0" />
+      <path d="M 276,427.5 C 320,427.5 324,468.0 340,500.0 C 355,530.0 380,548.0 409,574.0" />
+      <path d="M 724,403.0 C 662,403.0 655,455.0 638,488.0 C 624,516.0 602,536.0 578,562.0" />
+      <path d="M 724,427.5 C 680,427.5 676,468.0 660,500.0 C 645,530.0 620,548.0 591,574.0" />
+
+      <path d="M 365,296.0 C 430,296.0 423,370.0 416,420.0 C 409,470.0 458,495.0 471.5,546.0" />
+      <path d="M 365,320.0 C 404,320.0 396,378.0 389,425.0 C 382,472.0 430,498.0 443.6,546.0" />
+
+      <path d="M 492,301.0 C 508,348.0 455,395.0 455,445.0 C 455,492.0 500,502.0 500.0,546.0" />
+      <path d="M 518,301.0 C 535,348.0 483,395.0 483,445.0 C 483,492.0 528.5,502.0 528.5,546.0" />
+
+      <path d="M 635,296.0 C 570,296.0 575,370.0 581,420.0 C 587,470.0 562,498.0 556.4,546.0" />
+      <path d="M 635,320.0 C 596,320.0 602,375.0 608,425.0 C 614,475.0 586,514.0 580.0,562.0" />
+    </g>
+
+    <path id="iron2c-hydra-path-flat" fill-rule="evenodd" d="
+      M 202,806 L 216,806 L 216,866 L 202,866 Z
+      M 228,806 L 254,806 C 266,806 273,813 273,823.5 C 273,831.5 268.5,837.5 261,839.8 L 274.5,866 L 259.5,866 L 247.8,841.5 L 241.5,841.5 L 241.5,866 L 228,866 Z
+      M 241.5,817 L 241.5,830.5 L 252.5,830.5 C 257,830.5 259.5,828 259.5,823.7 C 259.5,819.5 257,817 252.5,817 Z
+      M 308,805 C 324.5,805 336,817.8 336,836 C 336,854.2 324.5,867 308,867 C 291.5,867 280,854.2 280,836 C 280,817.8 291.5,805 308,805 Z
+      M 308,817 C 299.2,817 293.8,824.5 293.8,836 C 293.8,847.5 299.2,855 308,855 C 316.8,855 322.2,847.5 322.2,836 C 322.2,824.5 316.8,817 308,817 Z
+      M 345,866 L 345,806 L 358,806 L 381,843 L 381,806 L 394,806 L 394,866 L 381,866 L 358,829 L 358,866 Z
+      M 404,824 C 404.8,812.2 413.5,805 426,805 C 438.5,805 447,812.2 447,822.8 C 447,830.5 442.8,836.5 433.5,843.5 L 421.5,854 L 447.5,854 L 447.5,866 L 403.5,866 L 403.5,855.5 L 424.5,837.2 C 430.8,831.8 433.5,828 433.5,823.2 C 433.5,819 430.2,816.2 425.5,816.2 C 420.5,816.2 417.2,819.2 416.8,824 Z
+      M 502,824.5 L 489,827.5 C 487.2,820.8 482.8,817 476.5,817 C 468,817 462.8,824.5 462.8,836 C 462.8,847.5 468,855 476.5,855 C 483,855 487.5,851.2 489.2,844.5 L 502.2,847.5 C 499.2,859.8 490,867 476.5,867 C 460,867 449,854.5 449,836 C 449,817.5 460,805 476.5,805 C 489.8,805 499,812.2 502,824.5 Z
+      M 526,806 L 539.5,806 L 539.5,829.8 L 561.5,829.8 L 561.5,806 L 575,806 L 575,866 L 561.5,866 L 561.5,841.8 L 539.5,841.8 L 539.5,866 L 526,866 Z
+      M 583,806 L 598,806 L 607,826.5 L 616,806 L 631,806 L 613.8,840.5 L 613.8,866 L 600.2,866 L 600.2,840.5 Z
+      M 638,806 L 661,806 C 677.5,806 688,817.8 688,836 C 688,854.2 677.5,866 661,866 L 638,866 Z
+      M 651.5,817.5 L 651.5,854.5 L 660.5,854.5 C 669.5,854.5 674.2,847.5 674.2,836 C 674.2,824.5 669.5,817.5 660.5,817.5 Z
+      M 697,806 L 723,806 C 735,806 742,813 742,823.5 C 742,831.5 737.5,837.5 730,839.8 L 743.5,866 L 728.5,866 L 716.8,841.5 L 710.5,841.5 L 710.5,866 L 697,866 Z
+      M 710.5,817 L 710.5,830.5 L 721.5,830.5 C 726,830.5 728.5,828 728.5,823.7 C 728.5,819.5 726,817 721.5,817 Z
+      M 767,806 L 781,806 L 800,866 L 786,866 L 782.2,853 L 765.8,853 L 762,866 L 748,866 Z
+      M 769,842 L 779,842 L 774,822 Z
+    " />
+  </defs>
+
+  <g id="hydra-isotipo-flat">
+    
+    <use href="#all-hydra-ribbons-flat" fill="none" class="gold-stroke" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
+
+    
+    <g id="slave-1" transform="translate(262.5, 694.3)">
+      <use href="#avr-pins-top-flat" /><use href="#avr-pins-bottom-flat" /><use href="#avr-pins-left-flat" /><use href="#avr-pins-right-flat" /><use href="#avr-core-flat" />
+    </g>
+    <g id="slave-2" transform="translate(214.0, 556.2)">
+      <use href="#avr-pins-top-flat" /><use href="#avr-pins-bottom-flat" /><use href="#avr-pins-left-flat" /><use href="#avr-pins-right-flat" /><use href="#avr-core-flat" />
+    </g>
+    <g id="slave-3" transform="translate(242.0, 420.4)">
+      <use href="#horns-mid-right-flat" /><use href="#avr-pins-bottom-flat" /><use href="#avr-pins-left-flat" /><use href="#avr-pins-right-flat" /><use href="#avr-core-flat" />
+    </g>
+    <g id="slave-4" transform="translate(331.5, 314.9)">
+      <use href="#horns-swept-right-flat" /><use href="#avr-pins-bottom-flat" /><use href="#avr-pins-left-flat" /><use href="#avr-pins-right-flat" /><use href="#avr-core-flat" />
+    </g>
+    <g id="slave-5" transform="translate(500.0, 266.1)">
+      <use href="#horns-center-flat" /><use href="#avr-pins-bottom-flat" /><use href="#avr-pins-left-flat" /><use href="#avr-pins-right-flat" /><use href="#avr-core-flat" />
+    </g>
+    <g id="slave-6" transform="translate(668.5, 314.9)">
+      <g transform="scale(-1, 1)"><use href="#horns-swept-right-flat" /></g>
+      <use href="#avr-pins-bottom-flat" /><use href="#avr-pins-left-flat" /><use href="#avr-pins-right-flat" /><use href="#avr-core-flat" />
+    </g>
+    <g id="slave-7" transform="translate(758.0, 420.4)">
+      <g transform="scale(-1, 1)"><use href="#horns-mid-right-flat" /></g>
+      <use href="#avr-pins-bottom-flat" /><use href="#avr-pins-left-flat" /><use href="#avr-pins-right-flat" /><use href="#avr-core-flat" />
+    </g>
+    <g id="slave-8" transform="translate(786.0, 556.2)">
+      <use href="#avr-pins-top-flat" /><use href="#avr-pins-bottom-flat" /><use href="#avr-pins-left-flat" /><use href="#avr-pins-right-flat" /><use href="#avr-core-flat" />
+    </g>
+    <g id="slave-9" transform="translate(737.5, 694.3)">
+      <use href="#avr-pins-top-flat" /><use href="#avr-pins-bottom-flat" /><use href="#avr-pins-left-flat" /><use href="#avr-pins-right-flat" /><use href="#avr-core-flat" />
+    </g>
+
+    
+    <g id="master-chip-flat">
+      <use href="#master-pin-v-flat" x="443.6" y="547" />
+      <use href="#master-pin-v-flat" x="471.5" y="547" />
+      <use href="#master-pin-v-flat" x="500.0" y="547" />
+      <use href="#master-pin-v-flat" x="528.5" y="547" />
+      <use href="#master-pin-v-flat" x="556.4" y="547" />
+      <use href="#master-pin-v-flat" x="443.6" y="746.5" />
+      <use href="#master-pin-v-flat" x="471.5" y="746.5" />
+      <use href="#master-pin-v-flat" x="500.0" y="746.5" />
+      <use href="#master-pin-v-flat" x="528.5" y="746.5" />
+      <use href="#master-pin-v-flat" x="556.4" y="746.5" />
+      <use href="#master-pin-h-flat" x="395" y="593.0" />
+      <use href="#master-pin-h-flat" x="395" y="619.9" />
+      <use href="#master-pin-h-flat" x="395" y="646.7" />
+      <use href="#master-pin-h-flat" x="395" y="673.5" />
+      <use href="#master-pin-h-flat" x="395" y="700.4" />
+      <use href="#master-pin-h-flat" x="605" y="593.0" />
+      <use href="#master-pin-h-flat" x="605" y="619.9" />
+      <use href="#master-pin-h-flat" x="605" y="646.7" />
+      <use href="#master-pin-h-flat" x="605" y="673.5" />
+      <use href="#master-pin-h-flat" x="605" y="700.4" />
+
+      <rect x="402.0" y="553.6" width="196.0" height="186.2" rx="17.0" class="gold-fill" />
+      <rect x="412.0" y="563.6" width="176.0" height="166.2" rx="12.0" class="dark-fill" />
+      <rect x="425.0" y="576.6" width="150.0" height="140.2" rx="8.0" fill="none" class="gold-stroke" stroke-width="2.5" />
+
+      <g class="gold-fill">
+        <rect x="449.5" y="616.5" width="12.5" height="57.5" rx="1.2" />
+        <path d="M 469.5,627.0 C 470.2,619.2 475.5,615.0 483.2,615.0 C 490.8,615.0 496.0,619.2 496.0,625.6 C 496.0,630.4 493.2,634.0 487.2,638.5 L 480.2,643.8 L 496.2,643.8 L 496.2,650.8 L 469.0,650.8 L 469.0,644.6 L 482.0,634.2 C 485.8,631.0 487.5,628.8 487.5,626.0 C 487.5,623.2 485.5,621.5 482.8,621.5 C 479.8,621.5 477.8,623.4 477.4,627.0 Z" />
+        <path d="M 552.5,634.5 L 540.5,637.2 C 538.8,629.8 534.0,625.8 527.2,625.8 C 518.2,625.8 512.8,633.5 512.8,645.2 C 512.8,657.0 518.2,664.6 527.2,664.6 C 534.2,664.6 539.0,660.5 540.8,653.2 L 552.8,656.0 C 549.8,668.2 540.5,675.2 527.0,675.2 C 510.5,675.2 499.8,663.0 499.8,645.2 C 499.8,627.5 510.5,615.2 527.0,615.2 C 540.2,615.2 549.5,622.2 552.5,634.5 Z" />
+      </g>
+
+      <g fill="none" class="gold-stroke" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M 451.5,686.5 L 456.5,686.5 C 460.8,686.5 463.5,689.2 463.5,693.2 C 463.5,697.2 460.8,700.0 456.5,700.0 L 451.5,700.0 Z" />
+        <path d="M 474.5,686.5 L 474.5,695.0 C 474.5,698.0 476.8,700.0 480.0,700.0 C 483.2,700.0 485.5,698.0 485.5,695.0 L 485.5,686.5" />
+        <rect x="497.25" y="685.25" width="2.5" height="16.0" rx="1.25" class="gold-fill" stroke="none" />
+        <path d="M 511.5,700.0 L 511.5,686.5 L 522.0,700.0 L 522.0,686.5" />
+        <rect x="534.5" y="686.5" width="11.5" height="13.5" rx="5.5" />
+      </g>
+    </g>
+  </g>
+
+  
+  <g id="title-iron2c-hydra-flat">
+    <use href="#iron2c-hydra-path-flat" class="gold-fill" />
+  </g>
+
+  
+  <g id="subtitle-miner-flat">
+    <g fill="none" class="gold-stroke" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M 386.0,926.5 L 386.0,900.0 L 398.0,921.5 L 410.0,900.0 L 410.0,926.5" />
+      <path d="M 476.0,926.5 L 476.0,900.0 L 495.0,926.5 L 495.0,900.0" />
+      <path d="M 541.0,900.0 L 524.5,900.0 L 524.5,926.5 L 541.0,926.5 M 524.5,913.2 L 538.5,913.2" />
+      <path d="M 570.0,926.5 L 570.0,900.0 L 580.0,900.0 C 585.5,900.0 588.2,902.8 588.2,906.8 C 588.2,910.8 585.5,913.5 580.0,913.5 L 570.0,913.5 M 579.2,913.5 L 588.5,926.5" />
+    </g>
+
+    <g id="estwing-pickaxe-flat" transform="translate(445.0, 912.5) rotate(17)">
+      <path d="M -7.4,-16.4 L -5.6,-16.4 L -4.6,-15.5 L 1.8,-15.8 C 7.5,-15.8 12.6,-14.0 16.4,-10.4 C 11.8,-12.2 7.2,-12.8 2.2,-12.0 C 1.4,-9.5 1.4,-5.5 1.5,-1.5 L -1.5,-1.5 C -1.4,-5.5 -1.4,-9.5 -2.4,-11.8 L -4.6,-11.8 L -5.6,-11.0 L -7.4,-11.0 Z" class="gold-fill" />
+      <path d="M -1.9,-1.5 L 1.9,-1.5 L 2.6,14.8 C 2.6,15.8 1.8,16.4 0,16.4 C -1.8,16.4 -2.6,15.8 -2.6,14.8 Z" class="gold-fill" />
+    </g>
+  </g>
+</svg>

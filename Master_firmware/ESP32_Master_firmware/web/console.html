@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0F1115">
+<link rel="icon" type="image/svg+xml" href="/hydra.svg?v={{VERSION}}">
+<link rel="stylesheet" href="/gestion.css?v={{VERSION}}">
+<title>Mining console · Duino Iron2C Hydra Miner</title>
+</head>
+<body class="console"><main>
+{{HEADER}}
+<h1>Mining console</h1>
+<div class="bar"><label>Worker <select id="workerFilter"><option value="0">All workers</option></select></label>
+<button type="button" id="pauseLog">Pause</button><span id="consoleStatus" role="status">Connecting…</span></div>
+<div class="terminal" id="terminal"><div class="termbar"><span aria-hidden="true">&gt;_</span><strong>hydra</strong><span> / </span> <span>Mining events</span></div>
+<div class="output" id="log" tabindex="0" aria-label="Mining events" role="log"></div>
+<div class="termfoot"><button type="button" id="resizeLog" aria-controls="log" aria-expanded="false">
+<span aria-hidden="true">⤢</span> <span id="resizeLabel">Expand console</span></button></div></div>
+{{FOOTER}}
+</main><script src="/ui.js?v={{VERSION}}"></script><script>
+'use strict';
+const log=el('log'), workerFilter=el('workerFilter');
+let events=[], sessionId=0, cursor=0, paused=false, workerNames=[], workerCount=0;
+const num=(n,d=0)=>n.toLocaleString(ui.locale,{minimumFractionDigits:d,maximumFractionDigits:d});
+function formatUptime(s){return [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(n=>String(n).padStart(2,'0')).join(':');}
+async function loadWorkerNames(){
+ const r=await fetch('/api/estado',{cache:'no-store'});if(!r.ok)return;
+ const d=await r.json();workerNames=[];workerCount=d.workers.length;
+ d.workers.forEach(w=>{workerNames[w[12]-1]=w[11];});
+ const previousFilter=workerFilter.value;workerFilter.length=1;
+ workerNames.forEach((n,i)=>workerFilter.add(new Option(n,String(i+1))));workerFilter.value=workerNames[Number(previousFilter)-1]?previousFilter:'0';
+}
+function formatEvent(a){
+ const [eventType,utc,up,worker,accepted,rejected,t,hps,x,y,z,detail]=a;
+ const timestamp=utc?new Date(utc*1000).toLocaleTimeString(ui.locale,{hour12:false}):'+'+formatUptime(up);
+ const total=accepted+rejected;
+ if(!eventType)return '['+timestamp+'] '+ui.t('Summary')+' · '+worker+'/'+workerCount+' AVR · '+num(hps,1)+' H/s · '+x+' '+ui.t('replies in')+' '+num(t/1000,1)+' s · '+num(x*1000/t,2)+' shares/s · '+ui.t('accepted')+' '+accepted+' · '+ui.t('rejected')+' '+rejected+' · '+ui.t('blocks')+' '+z+' · '+ui.t('free RAM')+' '+num(y/1024,1)+' KiB · '+ui.t('uptime')+' '+formatUptime(up);
+ const verdict=ui.t(['','Accepted','Rejected','Block'][eventType]);
+ return '['+timestamp+'] [W'+String(worker).padStart(2,'0')+' · '+(workerNames[worker-1]||'…')+'] '+verdict+'  '+accepted+'/'+total+' ('+num(100*accepted/total,2)+' %) · '+ui.t('compute')+' '+num(t/1e6,2)+' s · '+num(hps,2)+' H/s · '+ui.t('diff.')+' '+x+' · RTT '+y+' ms'+(detail?' · '+ui.t(detail):'');
+}
+function renderEvents(){
+ const frag=document.createDocumentFragment(), w=Number(workerFilter.value);
+ for(const a of events){
+  if(a.length&&w&&a[0]&&a[3]!==w)continue;
+  const div=document.createElement('div');div.className=a[0]===2?'rejected':a[0]?'accepted':'report';
+  div.textContent=a.length?formatEvent(a):ui.t('… Earlier events are no longer available …');frag.append(div);
+ }
+ const atBottom=log.scrollTop+log.clientHeight>=log.scrollHeight-25;log.replaceChildren(frag);
+ if(atBottom)log.scrollTop=log.scrollHeight;
+}
+const resizeLog=el('resizeLog');
+resizeLog.onclick=()=>{
+ const terminal=el('terminal');
+ terminal.style.removeProperty('height');
+ const expanded=terminal.classList.toggle('expanded');
+ resizeLog.setAttribute('aria-expanded',String(expanded));
+ ui.say(el('resizeLabel'),expanded?'Collapse console':'Expand console');
+};
+ui.changed=renderEvents;
+workerFilter.onchange=renderEvents;
+el('pauseLog').onclick=()=>{paused=!paused;ui.say(el('pauseLog'),paused?'Resume':'Pause');ui.say(el('consoleStatus'),paused?'Paused':'Updating…');};
+async function pollEvents(){
+ let delayMs=1500;
+ try{if(paused)return;
+  const r=await fetch('/api/consola?sesion='+sessionId+'&desde='+cursor,{cache:'no-store'});if(!r.ok)throw Error();
+  const d=await r.json();if(paused)return;
+  if(sessionId!==d['sesion']){await loadWorkerNames();events=[];sessionId=d['sesion'];}
+  if(d['salto'])events.push([]);events.push(...d['eventos']);events=events.slice(-250);cursor=d.cursor;
+  if(d['eventos'].length||d['salto'])renderEvents();
+  ui.say(el('consoleStatus'),events.length?'Online':'Waiting for the first response or summary…');if(d['mas'])delayMs=75;
+ }catch(e){if(!paused)ui.say(el('consoleStatus'),'No response. Reconnecting…');}
+ finally{setTimeout(pollEvents,delayMs);}
+}pollEvents();
+</script></body></html>

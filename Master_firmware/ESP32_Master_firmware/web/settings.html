@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0F1115">
+<link rel="icon" type="image/svg+xml" href="/hydra.svg?v={{VERSION}}">
+<link rel="stylesheet" href="/gestion.css?v={{VERSION}}">
+<title>Settings · Duino Iron2C Hydra Miner</title>
+</head>
+<body class="settings"><main>
+{{HEADER}}
+<h1>Settings</h1>
+<div class="settings-layout">
+{{SETTINGS_MENU}}
+<form id="form" novalidate>
+<section id="information" class="settings-panel" aria-labelledby="infoTitle">
+<div class="info-heading"><h2 id="infoTitle">Information</h2><button type="button" id="refreshInfo" disabled>Refresh</button></div>
+<p id="infoError" role="status"></p>
+<div class="info-grid">
+<fieldset><legend>ESP32</legend><dl id="boardInfo"></dl></fieldset>
+<fieldset><legend>Wi-Fi Network</legend><dl id="stationInfo"></dl></fieldset>
+<fieldset><legend>Wi-Fi Access Point</legend><dl id="apInfo"></dl></fieldset>
+<fieldset><legend>OLED display</legend><dl id="oledInfo"></dl></fieldset></div>
+<fieldset><legend>I²C devices</legend><p id="busInfo"></p><ul id="deviceList"></ul></fieldset>
+</section>
+<section id="general" class="settings-panel" hidden aria-labelledby="generalTitle">
+<h2 id="generalTitle">General Settings</h2><div class="paired-fields">
+<div class="name-field"><div class="field-caption"><label for="hostname">Hostname</label>
+<span class="field-help"><button type="button" aria-label="About hostname" aria-describedby="hostnameTip">?</button>
+<span id="hostnameTip" role="tooltip">The name used to identify this device on your Wi-Fi network.</span></span></div>
+<input id="hostname" name="hostname" required maxlength="32" autocapitalize="none" spellcheck="false" pattern="[A-Za-z0-9]([A-Za-z0-9\-]{0,30}[A-Za-z0-9])?" aria-describedby="hostnameTip"></div>
+<div class="name-field"><label class="check"><input id="ledEnabled" name="ledEnabled" type="checkbox"> Enable built-in LED</label>
+<small id="ledHint"></small></div></div>
+<fieldset><legend>I²C bus pins</legend><div class="paired-fields">
+<label>SDA (data)<select id="sdaPin" name="sdaPin" required></select></label>
+<label>SCL (clock)<select id="sclPin" name="sclPin" required></select></label>
+</div><p class="hint">Use the pins wired to the workers and OLED. Changes take effect after restart.</p></fieldset></section>
+<section id="network" class="settings-panel net-config" hidden aria-labelledby="netTitle">
+<h2 id="netTitle">Network Configuration</h2>
+<fieldset id="apFields" disabled><legend>Wi-Fi Access Point</legend>
+<div class="paired-fields">
+<label>AP SSID<input name="apSSID" maxlength="32" required></label>
+<label>AP password<input name="apKey" type="password" minlength="8" maxlength="63" autocomplete="new-password" placeholder="Leave blank to keep current value"></label>
+<label>AP gateway IP<input name="apGateway" maxlength="15" inputmode="decimal" required></label>
+<label>Channel<select name="apChannel"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option></select></label></div>
+<label class="check"><input type="checkbox" name="apOpen" value="1">Open access point (no password)</label>
+<label class="toggle"><input type="checkbox" id="alwaysAP"><span>Always Active</span></label>
+<p class="hint">With this option off, the access point opens when no network is configured or after 30 seconds offline and closes when the router connects.</p>
+</fieldset>
+<fieldset id="stationFields" disabled><legend>Wi-Fi Network</legend>
+<div class="ssid-row">
+<label>SSID<input id="ssid" name="ssid" maxlength="32"></label>
+<button type="button" id="scan">Scan Wi-Fi networks</button></div>
+<div class="credential-row">
+<label>Wi-Fi password<input type="password" name="wifi" maxlength="64" autocomplete="new-password" placeholder="Leave blank to keep current value"></label>
+<label class="check"><input type="checkbox" name="abierta" value="1">Connect to an open network</label></div>
+<label>Security<select name="security"><option value="wpa2">WPA2-PSK</option><option value="legacy">WPA/WPA2-PSK · legacy routers</option></select></label>
+<details id="advanced"><summary>Advanced options</summary>
+<label>IPv4 assignment<select name="ipv4Mode"><option value="dhcp">Automatic (DHCP)</option><option value="manual">Manual</option></select></label>
+<fieldset id="manual" hidden disabled><legend>Manual IPv4</legend><div class="grid">
+<label>IPv4 address<input name="ip" placeholder="192.168.1.20" maxlength="15" inputmode="decimal" required></label>
+<label>Subnet mask<input name="mask" placeholder="255.255.255.0" maxlength="15" inputmode="decimal" required></label>
+<label>Gateway<input name="gateway" placeholder="192.168.1.1" maxlength="15" inputmode="decimal" required></label>
+<label>Primary DNS (optional)<input name="dns1" maxlength="15" inputmode="decimal"></label>
+<label>Secondary DNS (optional)<input name="dns2" maxlength="15" inputmode="decimal"></label></div></fieldset></details>
+</fieldset><div class="settings-actions">
+<button type="button" disabled id="networkSave">Save and apply network</button><p id="networkStatus" role="status"></p></div></section>
+<section id="mining" class="settings-panel" hidden aria-labelledby="miningTitle">
+<h2 id="miningTitle">Mining Settings</h2>
+<fieldset><legend>Duino-Coin account</legend><div class="grid">
+<label>Duino-Coin username<input id="username" name="cuenta" maxlength="32" pattern="[A-Za-z0-9_\-]+"></label>
+<label>Mining key<input name="minera" type="password" maxlength="64" autocomplete="new-password" placeholder="Leave blank to keep current value"></label></div>
+<label class="check"><input type="checkbox" name="sinMinera" value="1">Remove the saved mining key</label></fieldset>
+<fieldset><legend>Mining</legend>
+<label>Operating mode<select id="mode" name="modo">
+<option value="pool">Mine in pool</option><option value="local">Local diagnostics</option></select></label>
+<details><summary>Pool node</summary><p>Leave the host blank for automatic selection. For a manual connection, enter the host and TCP port supplied by the pool.</p>
+<div class="grid">
+<label>Node IP or hostname<input id="nodeHost" name="nodo" maxlength="63"></label>
+<label>TCP port<input id="nodePort" name="puerto" type="number" min="1" max="65535"></label></div></details></fieldset>
+<fieldset><legend>Workers</legend><p class="hint">Use letters A–Z, numbers, hyphens or underscores for rig and worker names.</p>
+<div class="paired-fields">
+<label>Worker count<select id="slots" required></select></label>
+<div class="name-field"><div class="field-caption"><label for="rig">Rig Name</label>
+<span class="field-help"><button type="button" aria-label="About rig name" aria-describedby="rigNameTip">?</button>
+<span id="rigNameTip" role="tooltip">The pool and the Duino-Coin dashboard identify each worker by this name followed by its alias.</span></span></div>
+<input id="rig" name="equipo" required maxlength="16" pattern="[A-Za-z0-9_\-]+" aria-describedby="rigNameTip"></div>
+</div>
+<div class="slot-info"><strong id="activeSummary"></strong><span>Disabled slots keep their address and alias.</span></div>
+<div class="grid" id="workers"></div></fieldset></section>
+<section id="others" class="settings-panel" hidden aria-labelledby="othersTitle">
+<h2 id="othersTitle">Other Settings</h2>
+<fieldset class="oled-settings"><legend>OLED display</legend>
+<div class="grid"><div>
+<label class="toggle"><input type="checkbox" id="display"><span>Enable OLED</span></label>
+<p class="hint">SSD1306 · 128 × 64 · I²C</p></div>
+<label>I²C address<select id="displayAddress"><option value="60">0x3C</option><option value="61">0x3D</option></select></label>
+<label>Refresh interval<select id="interval"><option value="1">1 s</option><option value="2">2 s</option><option value="3">3 s</option><option value="4">4 s</option><option value="5">5 s</option></select></label></div></fieldset></section>
+<section id="maintenance" class="settings-panel" hidden aria-labelledby="maintenanceTitle">
+<h2 id="maintenanceTitle">Reboot &amp; Restore</h2>
+<fieldset><legend>Reboot</legend><p>Restart the controller with its saved settings.</p>
+<button type="button" id="reboot">Reboot</button></fieldset>
+<fieldset><legend>Restore</legend><p>Reset all controller settings to their factory defaults and restart. This clears saved network credentials, mining settings, worker names and OLED settings. AVR addresses are stored on the workers.</p>
+<button type="button" id="restore">Restore</button></fieldset>
+<p id="systemStatus" role="status"></p><a href="/" id="reopen" hidden>Reopen dashboard</a>
+<p id="restoreHelp" hidden>With the standard firmware defaults, join I2C Hydra Miner and open 192.168.4.1.</p></section>
+<button id="saveSettings" hidden disabled>Save and restart</button></form></div>
+<p id="msg" role="status"></p>
+<dialog id="scanDialog" aria-labelledby="scanTitle">
+<header>
+<h2 id="scanTitle">Available networks</h2>
+<button type="button" id="scanClose" autofocus>Close</button></header>
+<p id="scanStatus" role="status"></p><ul id="scanResults"></ul>
+</dialog>
+{{FOOTER}}
+</main><script src="/ui.js?v={{VERSION}}"></script><script>
+'use strict';
+const form=el('form'), msg=el('msg'), saveSettings=el('saveSettings');
+const slots=el('slots'), display=el('display'), address=el('displayAddress'), inputs=[];
+const pinLabel=gpio=>'GPIO'+gpio;
+const slotCount=()=>Number(slots.value);
+const menuLinks=document.querySelectorAll('.settings-menu a[href*="#"]');
+let activeSection, infoData, infoBusy=false;
+function selectSection(){
+ const selected=Array.from(menuLinks).find(link=>link.hash===location.hash)||menuLinks[0];
+ activeSection=selected.hash.slice(1);
+ for(const link of menuLinks){
+  const active=link===selected;
+  el(link.hash.slice(1)).hidden=!active;
+  if(active)link.setAttribute('aria-current','page');
+  else link.removeAttribute('aria-current');
+ }
+ saveSettings.hidden=!['general','mining','others'].includes(activeSection);
+ if(activeSection==='information' && infoData)refreshInformation();
+}
+addEventListener('hashchange',selectSection);
+selectSection();
+function redraw(){
+ let active=0;
+ for(const [index,item] of inputs.entries()){
+  const visible=index<slotCount();
+  item.box.hidden=!visible;
+  item.alias.disabled=!visible||!item.on.checked;
+  item.on.disabled=!visible;
+  item.box.classList.toggle('off',!item.on.checked);
+  item.label.textContent=ui.t(item.on.checked?'Enabled':'Disabled');
+  item.title.textContent=el('rig').value+'-'+item.alias.value;
+  if(visible&&item.on.checked)active++;
+ }
+ el('activeSummary').textContent=active+' / '+slotCount()+' '+ui.t('enabled');
+ address.disabled=!display.checked;
+ el("interval").disabled=!display.checked;
+}
+function showFields(id,entries){
+ const list=document.createDocumentFragment();
+ for(const [label,value] of entries){
+  const term=document.createElement('dt'), detail=document.createElement('dd');
+  term.textContent=ui.t(label);detail.textContent=value || '—';list.append(term,detail);
+ }
+ el(id).replaceChildren(list);
+}
+function renderInformation(d){
+ const t=ui.t, hex=addr=>'0x'+addr.toString(16).toUpperCase();
+ const clock=hz=>(hz/1000000).toLocaleString(ui.locale)+' MHz';
+ const up=Number(d.uptime), uptime=Math.floor(up/86400)+' d '+[Math.floor(up/3600)%24,Math.floor(up/60)%60,up%60].map(v=>String(v).padStart(2,'0')).join(':');
+ showFields('boardInfo',[['Board profile',d.board],['Firmware','v{{VERSION}}'],['Chip ID',d.chipId],['CPU',d.cpuMHz+' MHz'],
+  ['Flash memory',d.flashBytes/1048576+' MiB'],['Free memory',Math.round(d.heap/1024)+' KiB'],['Uptime',uptime]]);
+ showFields('stationInfo',[['Status',t(d.ssid?d.wifiState:'Not configured')],['SSID',d.ssid],
+  ['Hostname',d.hostname],['MAC',d.staMac],['IPv4 assignment',t(d.manualIPv4?'Manual':'Automatic (DHCP)')],
+  ['Local IP address',d.ip],['Subnet mask',d.staMask],['Gateway',d.staGateway],
+  ['Wi-Fi signal',d.ip?d.rssi+' dBm':'—'],['Channel',d.ip?String(d.radioChannel):'—']]);
+ showFields('apInfo',[['Status',t(d.apIP?'Active':'Inactive')],['SSID',d.apSSID],['Access point IP',d.apIP],
+  ['AP gateway IP',d.apGateway],['Security',d.apOpen?t('Open'):'WPA2-PSK'],
+  ['Configured channel',String(d.apChannel)],['Active channel',d.apIP?String(d.radioChannel):'—'],
+  ['Connected clients',d.apIP?String(d.apClients):'—']]);
+ showFields('oledInfo',[['Status',t(!d.oled?'Disabled':d.oledReady?'Online':'No response')],
+  ['Controller',d.oled?'SSD1306 · 128 × 64':'—'],['I²C address',d.oled?hex(d.oled):'—'],
+  ['Refresh interval',d.oled?d.refreshSeconds+' s':'—']]);
+ el('busInfo').textContent=[t(d.busState),d.busHz/1000+' kHz','SDA '+pinLabel(d.sdaPin),'SCL '+pinLabel(d.sclPin),t('Recovery attempts')+' '+d.recoveries].join(' · ');
+ const devices=[];
+ if(d.oled && d.oledReady)devices.push(hex(d.oled)+' · OLED SSD1306');
+ for(const row of d.workers){
+  if(!row[1] || row[16]==null)continue;
+  const fields=[hex(row[0]),row[11],row[14]||t('Unknown AVR')];
+  if(row[15])fields.push('v'+row[15]);
+  if(row[16])fields.push(clock(row[16]));
+  devices.push(fields.join(' · '));
+ }
+ el('deviceList').replaceChildren(...(devices.length?devices:[t('No devices detected')]).map(text=>{
+  const item=document.createElement('li');item.textContent=text;return item;
+ }));
+}
+async function readSettings(){
+ const response=await fetch('/api/estado?settings=1',{cache:'no-store'});
+ if(!response.ok)throw Error();
+ return response.json();
+}
+async function refreshInformation(){
+ if(infoBusy)return;
+ infoBusy=true;el('refreshInfo').disabled=true;
+ try{infoData=await readSettings();renderInformation(infoData);ui.say(el('infoError'),'');}
+ catch{ui.say(el('infoError'),'Could not refresh device information.');}
+ finally{infoBusy=false;el('refreshInfo').disabled=false;}
+}
+el('refreshInfo').onclick=refreshInformation;
+ui.changed=()=>{redraw();if(infoData)renderInformation(infoData);};
+el('rig').oninput=slots.onchange=display.onchange=redraw;
+async function cargar(){try{
+ const d=await readSettings();infoData=d;renderInformation(d);el('mode').value=d.mode;el('nodeHost').value=d.manualHost||'';el('nodePort').value=d.manualPort||'';el('ssid').value=d.ssid;el('username').value=d.user;el('rig').value=d.rig;
+ if(d.workers.length!==36||!d.slots)throw Error();
+ for(let n=1;n<=d.workers.length;n++)slots.add(new Option(String(n),String(n)));
+ slots.value=String(d.slots);
+ el('hostname').value=d.hostname;
+ const led=el('ledEnabled');
+ led.disabled=d.ledGpio<0;
+ led.checked=!led.disabled && !!d.ledEnabled;
+ ui.say(el('ledHint'),led.disabled?'No usable LED pin in this profile.':'Lights while connected to the Wi-Fi router.');
+ for(const id of ['sdaPin','sclPin']){
+  const select=el(id);
+  for(const gpio of d.i2cPins)select.add(new Option(pinLabel(gpio),String(gpio)));
+  select.value=String(d[id]);
+ }
+ form.elements.apSSID.value=d.apSSID;
+ form.elements.apGateway.value=d.apGateway;
+ form.elements.apChannel.value=String(d.apChannel);
+ form.elements.apOpen.defaultChecked=form.elements.apOpen.checked=!!d.apOpen;
+ el('alwaysAP').checked=!!d.alwaysAP;
+ form.elements.security.value=d.legacyWpa?'legacy':'wpa2';
+ form.elements.ipv4Mode.value=d.manualIPv4?'manual':'dhcp';
+ form.elements.abierta.checked=!!d.openWifi;
+ ipNames.forEach((key,index)=>{form.elements[key].value=d.ipv4[index];});
+ el('interval').value=String(d.refreshSeconds);
+ el('advanced').open=!!d.manualIPv4;
+ networkFields();
+ display.checked=!!d.oled;address.value=String(d.oled||60);
+ d.workers.forEach(w=>{
+  const slot=w[12], name='W'+String(slot).padStart(2,'0')+' · 0x'+w[0].toString(16).toUpperCase();
+  const box=document.createElement('div');
+  box.className='slot';
+  box.innerHTML='<div><label></label><label class="toggle"><input type="checkbox"><span></span></label></div><input type="text" required maxlength="12"><small></small>';
+  const alias=box.querySelector('input[type=text]'), on=box.querySelector('[type=checkbox]');
+  alias.id='w'+slot;alias.pattern=el('rig').pattern;
+  alias.value=w[11].slice(d.rig.length+1);
+  const caption=box.querySelector('label');
+  caption.textContent=name;caption.htmlFor=alias.id;
+  on.checked=!!w[13];on.setAttribute('aria-label',name);
+  on.onchange=alias.oninput=redraw;
+  inputs.push({box,alias,on,title:box.querySelector('small'),label:box.querySelector('span'),saved:alias.value});
+  el('workers').append(box);
+ });
+ redraw();
+ el('apFields').disabled=false;el('stationFields').disabled=false;el('networkSave').disabled=false;saveSettings.disabled=false;
+}catch(e){ui.say(msg,'Could not load settings. Reload the page.');}
+ finally{el('refreshInfo').disabled=false;}}
+async function post(url,body){const r=await fetch(url,{method:'POST',headers:{'X-Duco-Accion':'panel'},body});const t=await r.text();if(!r.ok)throw Error(t);return t;}
+form.onsubmit=async event=>{
+ event.preventDefault();
+ if(activeSection==='network'){el('networkSave').click();return;}
+ if(saveSettings.disabled || saveSettings.hidden)return;
+ if(activeSection==='general' && el('sdaPin').value===el('sclPin').value){
+  ui.say(msg,'Select two different supported I²C pins.');
+  el('sclPin').focus();return;
+ }
+ const data=new URLSearchParams({section:activeSection});
+ for(const field of el(activeSection).querySelectorAll('input,select')){
+  if(field.matches(':disabled'))continue;
+  if(!field.reportValidity())return;
+  if(field.name && (field.type!=='checkbox'||field.checked))data.set(field.name,field.value);
+ }
+ if(activeSection==='general')data.set('ledEnabled',el('ledEnabled').checked?'1':'0');
+ if(activeSection==='mining'){
+  const list=inputs.slice(0,slotCount());
+  data.set('slots',slots.value);
+  data.set('enabled',list.map(x=>x.on.checked?'1':'0').join(''));
+  data.set('aliases',list.map(x=>x.on.checked?x.alias.value:x.saved).join(','));
+ }else if(activeSection==='others'){
+  data.set('refreshSeconds',el('interval').value);
+  data.set('oled',display.checked?address.value:'0');
+ }
+ saveSettings.disabled=true;
+ try{ui.say(msg,await post('/api/configuracion',data));}
+ catch(err){ui.error(msg,err);saveSettings.disabled=false;}
+};
+async function systemAction(restore){
+ if(restore && !confirm(ui.t('Restore all controller settings to factory defaults and restart?')))return;
+ const reboot=el('reboot'), reset=el('restore'), status=el('systemStatus');
+ reboot.disabled=reset.disabled=true;
+ try{
+  const result=await post(restore?'/api/restore':'/api/reboot',restore?new URLSearchParams({confirm:'restore'}):null);
+  ui.say(status,result);
+  el('reopen').hidden=restore;
+  el('restoreHelp').hidden=!restore;
+ }catch(err){ui.error(status,err);reboot.disabled=reset.disabled=false;}
+}
+el('reboot').onclick=()=>systemAction(false);
+el('restore').onclick=()=>systemAction(true);
+const ipNames=['ip','mask','gateway','dns1','dns2'];
+function networkFields(){
+ const open=form.elements.abierta.checked, manual=!!el('ssid').value && form.elements.ipv4Mode.value==='manual';
+ const apOpen=form.elements.apOpen;
+ form.elements.apKey.disabled=apOpen.checked;
+ form.elements.apKey.required=!apOpen.checked && apOpen.defaultChecked;
+ form.elements.wifi.disabled=open;
+ form.elements.security.disabled=open;
+ el('manual').hidden=!manual;
+ el('manual').disabled=!manual;
+}
+form.elements.apOpen.onchange=el('ssid').oninput=form.elements.abierta.onchange=form.elements.ipv4Mode.onchange=networkFields;
+form.elements.sinMinera.onchange=()=>{form.elements.minera.disabled=form.elements.sinMinera.checked;};
+el('networkSave').onclick=async()=>{
+ const data=new URLSearchParams();
+ for(const field of el('network').querySelectorAll('[name]')){
+  if(field.matches(':disabled')||field.type==='checkbox'&&!field.checked)continue;
+  if(!field.reportValidity())return;
+  data.set(field.name,field.value);
+ }
+ data.set('alwaysAP',el('alwaysAP').checked?'1':'0');
+ data.set('security',form.elements.security.value);
+ el('networkSave').disabled=true;
+ try{ui.say(el('networkStatus'),await post('/api/network',data));}
+ catch(err){ui.error(el('networkStatus'),err);el('networkSave').disabled=false;}
+};
+const scanDialog=el('scanDialog');
+let scanController;
+el('scanClose').onclick=()=>scanDialog.close();
+scanDialog.onclose=()=>{
+ if(!scanDialog.open && scanController)scanController.abort();
+};
+function signalQuality(rssi){
+ if(rssi>=-60)return 'Strong';
+ if(rssi>=-70)return 'Good';
+ if(rssi>=-80)return 'Fair';
+ return 'Weak';
+}
+function showScanResults(networks){
+ const list=el('scanResults'),seen=new Set();
+ const fragment=document.createDocumentFragment();
+ for(const [ssid,rssi,security] of networks.sort((a,b)=>b[1]-a[1])){
+  const key=JSON.stringify([ssid,security]);
+  if(seen.has(key))continue;
+  seen.add(key);
+  const row=document.createElement('li'),choice=document.createElement('button');
+  choice.type='button';
+  const name=document.createElement('strong'),signal=document.createElement('span'),auth=document.createElement('span');
+  name.textContent=ssid;
+  signal.textContent=rssi+' dBm · '+ui.t(signalQuality(rssi));
+  auth.textContent=ui.t(security);
+  choice.append(name,signal,auth);
+  choice.onclick=()=>{
+   el('ssid').value=ssid;
+   form.elements.abierta.checked=security==='Open';
+   if(security==='WPA-PSK')form.elements.security.value='legacy';
+   networkFields();
+   scanDialog.close();
+  };
+  row.append(choice);fragment.append(row);
+ }
+ list.replaceChildren(fragment);
+ ui.say(el('scanStatus'),seen.size?'':'No networks found');
+}
+el('scan').onclick=async()=>{
+ if(scanController)scanController.abort();
+ const controller=new AbortController(),status=el('scanStatus');
+ scanController=controller;
+ const signal=controller.signal;
+ el('scanResults').replaceChildren();
+ scanDialog.showModal();
+ ui.say(status,'Scanning');
+ const timeout=setTimeout(()=>controller.abort(),20000);
+ try{
+  const started=await fetch('/api/scan',{method:'POST',headers:{'X-Duco-Accion':'panel'},signal});
+  if(!started.ok)throw Error('Scan failed');
+  while(!signal.aborted){
+   await new Promise(resolve=>setTimeout(resolve,650));
+   const response=await fetch('/api/scan',{cache:'no-store',signal});
+   if(response.status===202)continue;
+   if(!response.ok)throw Error('Scan failed');
+   const networks=await response.json();
+   if(!signal.aborted && scanDialog.open)showScanResults(networks);
+   return;
+  }
+  throw Error('Scan failed');
+ }catch(err){
+  if(scanController===controller && scanDialog.open)ui.say(status,'Scan failed');
+ }finally{
+  clearTimeout(timeout);
+  if(scanController===controller)scanController=null;
+ }
+};
+cargar();
+</script></body></html>

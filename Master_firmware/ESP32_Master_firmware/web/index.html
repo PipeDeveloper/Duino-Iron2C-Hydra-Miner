@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0F1115">
+<link rel="icon" type="image/svg+xml" href="/hydra.svg?v={{VERSION}}">
+<link rel="stylesheet" href="/gestion.css?v={{VERSION}}">
+<title>Dashboard · Duino Iron2C Hydra Miner</title>
+</head>
+<body class="index"><main>
+{{HEADER}}
+<p id="notice" role="status" hidden></p>
+<section class="summary" aria-label="Device summary">
+  <div class="metric">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3M9 9h6v6H9z"/></svg>
+    <small>Detected workers</small><strong id="seen">—</strong>
+  </div>
+  <div class="metric">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 13h4l4-10 4 18 4-11 2 3h2"/></svg>
+    <small>Total hashrate</small><strong id="rate">—</strong><span class="unit">H/s</span>
+  </div>
+  <div class="metric">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m8 12 3 3 5-6"/></svg>
+    <small>Accepted shares</small><strong id="good">—</strong>
+  </div>
+  <div class="metric">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m9 9 6 6m0-6-6 6"/></svg>
+    <small>Rejected shares</small><strong id="bad">—</strong>
+  </div>
+</section>
+<section class="box roster">
+<div class="topline"><h2>Workers</h2><span id="mode" class="mode">—</span></div>
+<div class="tablewrap"><table aria-describedby="legend">
+<colgroup><col class="name"><col class="mcu"><col class="fw"><col class="phase"><col><col><col><col><col><col class="last"></colgroup>
+<thead><tr><th>Worker / I²C</th><th>MCU</th><th>Firmware</th><th>Status</th><th>H/s</th><th>Compute</th><th>AVR idle</th><th>Cycle</th><th>Acc. / Rej.</th><th>Last result</th></tr></thead>
+<tbody id="rows"></tbody></table></div>
+<p id="legend">Compute and idle times refer to the latest job. Cycle is the time between consecutive results in the same mode.</p>
+</section>
+<section class="box network">
+<div class="topline"><h2>Controller and network</h2></div><dl class="meta" id="meta"></dl>
+</section>
+{{FOOTER}}
+</main><script src="/ui.js?v={{VERSION}}"></script><script>
+'use strict';
+const states=['Not detected','Local test','Waiting for pool','Connecting','Requesting job','Computing','Awaiting confirmation','Detected · send failed'];
+const metaNames=['Device','Duino-Coin username','Configured network','Wi-Fi status','Wi-Fi signal','Local IP address','Access point IP','Pool node','I²C bus','Free memory','Uptime','OLED display'];
+let latest, readAt, offline=false;
+let fmt=new Intl.NumberFormat(ui.locale,{maximumFractionDigits:1});
+const refs=metaNames.map(name=>{const group=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');
+ dt.textContent=ui.t(name);dd.textContent='—';group.append(dt,dd);el('meta').append(group);return dd;});
+function val(tag,text){const n=document.createElement(tag);n.textContent=text;return n;}
+function timeMs(ms){return ms<1000?fmt.format(ms)+' ms':fmt.format(ms/1000)+' s';}
+function age(sec){if(sec<60)return sec+' s';if(sec<3600)return Math.floor(sec/60)+' min';return Math.floor(sec/3600)+' h';}
+function uptime(sec){return (sec>=86400?Math.floor(sec/86400)+' d ':'')+String(Math.floor(sec/3600)%24).padStart(2,'0')+':'+String(Math.floor(sec/60)%60).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');}
+function renderWorker(row,waitingForBus){
+ const [addr,phase,hps,us,idle,cycle,since,test,good,bad,incident,rig]=row;
+ const tr=document.createElement('tr');if(!phase)tr.className='absent';
+ const chip=val('th',rig);chip.scope='row';chip.append(val('small','W'+String(row[12]).padStart(2,'0')+' · 0x'+addr.toString(16).toUpperCase()));tr.append(chip);
+ const metric=(label,text)=>{const t=val('td',text);t.dataset.label=ui.t(label);tr.append(t);return t;};
+ metric('MCU',phase ? row[14] || ui.t('Unknown AVR') : '—');
+ metric('Firmware',row[15] || '—').className='worker-fw';
+ const state=document.createElement('td');state.className='worker-state';
+ const status=val('span',ui.t(!phase&&waitingForBus?'Not polled':states[phase]||'Unknown'));
+ const tone=incident||phase===7||(!phase&&!waitingForBus)?'fault':waitingForBus||![1,5].includes(phase)?'wait':'ok';
+ status.className='status '+tone;state.append(status);
+ if(incident){const why=val('small',ui.t(incident));why.className='event';state.append(why);}tr.append(state);
+ const sample=!!phase && phase!==7 && us>0;
+ metric('H/s',sample?fmt.format(hps):'—').className='worker-rate'; metric('Compute',sample?timeMs(us/1000):'—');metric('AVR idle',sample?timeMs(idle):'—');
+ metric('Cycle',sample&&cycle?timeMs(cycle):'—');metric('Acc. / Rej.',good+' / '+bad);
+ const last=metric('Last result',us?ui.es?'hace '+age(since):age(since)+' ago':'—');if(us)last.append(val('small',test?ui.t('Local test'):'Pool'));return tr;
+}
+function render(d){
+ const seen=d.workers.filter(w=>w[1]!==0),samples=seen.filter(w=>w[1]!==7 && w[3]>0);
+ el('seen').textContent=seen.length+' / '+d.workers.length;
+ el('rate').textContent=samples.length?fmt.format(samples.reduce((v,w)=>v+w[2],0)):'—';
+ el('good').textContent=d.workers.reduce((v,w)=>v+w[8],0);el('bad').textContent=d.workers.reduce((v,w)=>v+w[9],0);
+ el('bad').classList.toggle('fault',Number(el('bad').textContent)>0);
+ const pool=d.mode==='pool';el('mode').textContent=ui.t(pool?'Pool mode':'Local diagnostics');
+ const rows=document.createDocumentFragment();d.workers.forEach(w=>rows.append(renderWorker(w,d.busState!=='Active')));el('rows').replaceChildren(rows);
+ const values=[d.rig,d.user,d.ssid,ui.t(d.wifiState)+(d.wifiReason?' ('+d.wifiReason+')':''),d.ip?d.rssi+' dBm':'—',d.ip,d.apIP,pool?(d.node||ui.t(d.poolState)):ui.t('Inactive'),fmt.format(d.busHz/1000)+' kHz',fmt.format(d.heap/1024)+' KiB',uptime(d.uptime),d.oled?('0x'+d.oled.toString(16).toUpperCase()+' · '+ui.t(d.oledReady?'Online':'No response')):ui.t('Disabled')];values.forEach((v,i)=>{refs[i].textContent=v||'—';});
+ let note='';
+ if(!seen.length)note=ui.t('Looking for workers on the I²C bus. Each slot updates as its chip responds.');
+ if(pool&&seen.length&&!d.node)note='Pool · '+ui.t(d.poolState);
+ if(pool&&!d.validAccount)note=ui.t('Check your Duino-Coin account in Settings.');
+ if(!pool&&seen.length)note=ui.t('Local diagnostics are running. Select “Mine in pool” in Settings to resume mining.');
+ if(!d.workers.length)note=ui.t('All workers are disabled. Enable slots in Settings.');
+ if(d.busState!=='Active')note='I²C · '+ui.t(d.busState)+(d.recoveries?' · '+ui.t('Recovery attempts')+' '+d.recoveries:'');
+ el('notice').classList.toggle('fault',!d.validAccount&&pool||/low|watchdog|RAM/i.test(d.busState));
+ el('notice').textContent=note;el('notice').hidden=!note;
+ el('stamp').textContent=ui.t('Last update')+' · '+readAt.toLocaleTimeString(ui.locale);
+}
+function paint(){
+ fmt=new Intl.NumberFormat(ui.locale,{maximumFractionDigits:1});
+ refs.forEach((dd,i)=>dd.previousElementSibling.textContent=ui.t(metaNames[i]));
+ if(latest)render(latest);
+ if(offline){
+  el('notice').classList.add('fault');
+  el('notice').hidden=false;
+  el('notice').textContent=ui.t('No response from the controller. Showing the last reading while reconnecting.');
+ }
+}
+ui.changed=paint;
+async function refresh(){
+ const abort=new AbortController();const timeout=setTimeout(()=>abort.abort(),6000);
+ try{const r=await fetch('/api/estado',{cache:'no-store',signal:abort.signal});if(!r.ok)throw Error();latest=await r.json();readAt=new Date();offline=false;render(latest);ui.say(el('live'),'Online');el('live').dataset.state='ok';}
+ catch(e){offline=true;ui.say(el('live'),'Offline');el('live').dataset.state='bad';paint();}
+ finally{clearTimeout(timeout);setTimeout(refresh,1000);}
+}refresh();
+</script></body></html>

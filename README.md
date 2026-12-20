@@ -13,16 +13,21 @@ The LOLIN (WEMOS) D1 mini is the reference master. The same sketch also targets 
 
 [Arduino IDE](#build-with-arduino-ide) · [PlatformIO](#build-with-platformio) · [Worker flash and benchmarks](Worker_firmware/README.md#program-flash-and-hashrate) · [First installation](#first-installation) · [Hardware](#hardware) · [Troubleshooting](#troubleshooting) · [Changelog](CHANGELOG.md)
 
+## ESP32 master firmware
+
+The ESP32 master runs firmware **1.0.0**, with a DevKit V1 / WROOM-32 reference profile (SDA GPIO21, SCL GPIO22). Its [board table and first-test guide](Master_firmware/ESP32_Master_firmware/README.md) cover six build environments, Arduino IDE and PlatformIO. The ESP32 sketch includes its own [web assets](Master_firmware/ESP32_Master_firmware/web) and ArduinoJson header. The build badges above refer to the published ESP8266 and AVR targets.
+
 ## Choose a firmware
 
 | Module and build guide | Initial version | Arduino sketch | When to install |
 | --- | --- | --- | --- |
 | [ESP8266 master](Master_firmware/ESP8266_Master_firmware/README.md) | 1.0.0 | [ESP8266_Master_firmware.ino](Master_firmware/ESP8266_Master_firmware/ESP8266_Master_firmware.ino) | Install once over USB. Use the web updater for later controller releases. |
+| [ESP32 master](Master_firmware/ESP32_Master_firmware/README.md) | 1.0.0 | [ESP32_Master_firmware.ino](Master_firmware/ESP32_Master_firmware/ESP32_Master_firmware.ino) | Upload by USB for the first hardware test. |
 | [ATmega8 worker](Worker_firmware/ATmega8_Worker_firmware/README.md) | 1.1.0 | [ATmega8_Worker_firmware.ino](Worker_firmware/ATmega8_Worker_firmware/ATmega8_Worker_firmware.ino) | Program each AVR by UART or ISP. Assign a different I²C address to every chip. |
 | [ATmega168 / 168P / 168PA worker](Worker_firmware/ATmega168_Worker_firmware/README.md) | 1.1.0 | [ATmega168_Worker_firmware.ino](Worker_firmware/ATmega168_Worker_firmware/ATmega168_Worker_firmware.ino) | Select MiniCore → ATmega168 and the variant printed on the MCU. |
 | [ATmega328P worker](Worker_firmware/ATmega328P_Worker_firmware/README.md) | 1.2.0 | [ATmega328P_Worker_firmware.ino](Worker_firmware/ATmega328P_Worker_firmware/ATmega328P_Worker_firmware.ino) | Use for an ATmega328P on the same bus. Select a free slot in the shared W01–W36 range. |
 
-The ESP8266 sketch lives under `Master_firmware/`. The three AVR sketches are under `Worker_firmware/` and use I²C protocol v1.
+The controller sketches live under `Master_firmware/`. The three AVR sketches are under `Worker_firmware/` and use I²C protocol v1.
 
 ## Build Status
 
@@ -93,6 +98,8 @@ You will need a USB data cable for a development board or a 3.3 V USB–UART ada
 
 Open the `.ino` file for the target in the firmware table above. For the ESP8266 master, install **esp8266 by ESP8266 Community 3.1.2** and **ArduinoJson 7.4.3**. Select your board, CPU at **80 MHz**, and the **4 MB flash / 1 MB filesystem** layout. For a bare module select **Generic ESP8266 Module**, DIO and a 40 MHz flash clock. Choose the serial port and click **Verify** to compile, then **Upload** to program the board. For later master updates use **Settings → Firmware Update** with the application image for the same board and flash layout.
 
+For the ESP32 master, use **esp32 by Espressif Systems 3.3.12**, open its sketch and choose the matching [board and partition scheme](Master_firmware/ESP32_Master_firmware/README.md#arduino-ide). Core **4.0.0** is an alternative. See the [Windows path workaround](Master_firmware/ESP32_Master_firmware/README.md#alternative-core-400-on-windows) if pre-linking fails. Both **DOIT ESP32 DEVKIT V1** and **NodeMCU-32S** use GPIO21 for SDA and GPIO22 for SCL.
+
 For a worker, install **MiniCore 3.1.3**, open its sketch and select the target MCU, variant, and clock used on the PCB. Click **Verify** to compile and see flash usage. The [worker guide](Worker_firmware/README.md#arduino-ide) lists the exact IDE selections and serial or ISP upload steps.
 
 ## Build with PlatformIO
@@ -102,6 +109,7 @@ Open the directory containing [platformio.ini](platformio.ini) in **VS Code with
 ~~~sh
 pio run
 pio run -e wemos_d1_mini
+pio run -e esp32_devkit_v1
 pio run -e nodemcu_v2 -t upload --upload-port COM5
 pio run -e worker
 pio run -e worker168
@@ -111,7 +119,7 @@ pio run -e worker328p
 
 For AVR targets, select the environment for the MCU fitted to the PCB. With the supplied USBasp configuration, append `-t upload` to its build command to program the chip.
 
-The root [configuration](platformio.ini) imports the shared ESP8266 environment definitions and the three AVR configurations. A [small entry point](platformio/main.cpp) selects the Arduino sketch. Each folder can also be opened separately in PlatformIO. Output paths are relative to the directory from which you build.
+The root [configuration](platformio.ini) imports the shared ESP8266 and ESP32 environment definitions and the three AVR configurations. A [small entry point](platformio/main.cpp) selects the Arduino sketch. Each folder can also be opened separately in PlatformIO. Output paths are relative to the directory from which you build.
 
 | Environment | Main setting | Image |
 | --- | --- | --- |
@@ -136,7 +144,7 @@ The reference board uses `INITIAL_ATMEGA8_HPS = 710.0f` to request the initial `
 
 | Symptom | What to check |
 | --- | --- |
-| `ArduinoJson.h` missing or `JsonDocument` fails to compile | Install ArduinoJson 7.4.3 for the controller. Check that the IDE opened the correct sketch folder. |
+| `ArduinoJson.h` missing or `JsonDocument` fails to compile | For ESP8266, install ArduinoJson 7.4.3. For ESP32, extract the complete sketch including `src/third_party/ArduinoJson/` and open the new copy. |
 | `0/12` detected or `UNASSIGNED` | Run `scan`. Confirm the slot range, unique addresses, shared ground and the SDA/SCL mapping. |
 | `SCL low` or `SDA low` | Inspect the named line, pull-ups and supply levels. The controller retries bus recovery automatically. |
 | Missing dashboard after saving | Rejoin the router network and read the IP at 115200 baud. |
