@@ -25,7 +25,7 @@ The ESP32 master runs firmware **1.0.0**, with a DevKit V1 / WROOM-32 reference 
 | [ESP32 master](Master_firmware/ESP32_Master_firmware/README.md) | 1.0.0 | [ESP32_Master_firmware.ino](Master_firmware/ESP32_Master_firmware/ESP32_Master_firmware.ino) | Upload by USB for the first hardware test. |
 | [ATmega8 worker](Worker_firmware/ATmega8_Worker_firmware/README.md) | 1.1.0 | [ATmega8_Worker_firmware.ino](Worker_firmware/ATmega8_Worker_firmware/ATmega8_Worker_firmware.ino) | Program each AVR by UART or ISP. Assign a different I²C address to every chip. |
 | [ATmega168 / 168P / 168PA worker](Worker_firmware/ATmega168_Worker_firmware/README.md) | 1.1.0 | [ATmega168_Worker_firmware.ino](Worker_firmware/ATmega168_Worker_firmware/ATmega168_Worker_firmware.ino) | Select MiniCore → ATmega168 and the variant printed on the MCU. |
-| [ATmega328P worker](Worker_firmware/ATmega328P_Worker_firmware/README.md) | 1.2.0 | [ATmega328P_Worker_firmware.ino](Worker_firmware/ATmega328P_Worker_firmware/ATmega328P_Worker_firmware.ino) | Use for an ATmega328P on the same bus. Select a free slot in the shared W01–W36 range. |
+| [ATmega328P worker](Worker_firmware/ATmega328P_Worker_firmware/README.md) | 1.3.0 | [ATmega328P_Worker_firmware.ino](Worker_firmware/ATmega328P_Worker_firmware/ATmega328P_Worker_firmware.ino) | Use for an ATmega328P on the same bus. Select a free slot in the shared W01–W36 range. |
 
 The controller sketches live under `Master_firmware/`. The three AVR sketches are under `Worker_firmware/` and use I²C protocol v1.
 
@@ -129,7 +129,7 @@ The root [configuration](platformio.ini) imports the shared ESP8266 and ESP32 en
 | `worker168p` | ATmega168P / PA at 16 MHz, USBasp | `.pio/build/worker168p/firmware.hex` |
 | `worker328p` | ATmega328P at 16 MHz, USBasp | `.pio/build/worker328p/firmware.hex` |
 
-For a different worker clock, edit the build settings for the [ATmega8](Worker_firmware/ATmega8_Worker_firmware/platformio.ini), [ATmega168](Worker_firmware/ATmega168_Worker_firmware/platformio.ini) or [ATmega328P](Worker_firmware/ATmega328P_Worker_firmware/platformio.ini). Review the [addressing procedure](Worker_firmware/ATmega8_Worker_firmware/README.md#worker-addresses) before programming multiple chips.
+For a different worker clock, edit the build settings for the [ATmega8](Worker_firmware/ATmega8_Worker_firmware/platformio.ini), [ATmega168](Worker_firmware/ATmega168_Worker_firmware/platformio.ini) or [ATmega328P](Worker_firmware/ATmega328P_Worker_firmware/boards.ini). Review the [addressing procedure](Worker_firmware/ATmega8_Worker_firmware/README.md#worker-addresses) before programming multiple chips.
 
 ## Verify operation
 

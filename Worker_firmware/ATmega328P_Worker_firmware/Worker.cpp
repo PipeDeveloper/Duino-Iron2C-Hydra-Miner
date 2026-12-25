@@ -1,6 +1,7 @@
 #include <Arduino.h>
 #include <avr/io.h>
 #include <avr/eeprom.h>
+#include <avr/pgmspace.h>
 #include <avr/interrupt.h>
 #include <util/atomic.h>
 #include <util/twi.h>
@@ -8,13 +9,18 @@
 #include "Bus.h"
 #include "Worker.h"
 #include "duco_hash.h"
-#if !defined(__AVR_ATmega328P__)
-#error "Select an ATmega328P target (MiniCore 328P variant or Arduino Uno R3)"
+
+#if !defined(__AVR_ATmega328P__) && !defined(__AVR_ATmega328__) && !defined(__AVR_ATmega328PB__)
+#error "Select an ATmega328P / ATmega328 target (MiniCore or Arduino Uno / Nano)"
 #endif
 #if !defined(SIGNATURE_0) || !defined(SIGNATURE_1) || !defined(SIGNATURE_2)
 #error "The selected AVR device header must define all three MCU signature bytes"
 #endif
+#ifndef PC5
+#define PC5 PINC5
+#endif
 static_assert(F_CPU > 0 && F_CPU <= UINT32_MAX, "F_CPU must fit the unsigned 32-bit field");
+
 using namespace Bus;
 namespace {
 uint8_t address;
@@ -34,27 +40,47 @@ bool watchingClock;
 uint32_t lastClockProgress;
 struct Job { char prefix[40]; uint8_t target[20]; uint32_t limit; };
 Job staged, active;
-DucoHashJob sha;
 uint32_t candidate, startedUs, finishedMs;
 bool haveFinished;
 volatile uint32_t answer, computeUs, idleMs;
 char digits[7]; // 0..65500 plus a terminator.
 uint8_t digitCount;
 
-// The last two EEPROM bytes hold the address and its complement.
-void saveAddress(uint8_t value) {
-  eeprom_update_byte((uint8_t *)(E2END - 1), value);
-  eeprom_update_byte((uint8_t *)E2END, uint8_t(~value));
+// Direct single-cycle SBI/CBI port access on PB5 (D13), fallback otherwise.
+inline void initLedPin() {
+#if defined(PORTB) && defined(DDRB) && defined(PB5) && (LED_BUILTIN == 13)
+  if (LED_ACTIVE_LOW) PORTB |= _BV(PB5); else PORTB &= uint8_t(~_BV(PB5));
+  DDRB |= _BV(PB5);
+#else
+  digitalWrite(LED_BUILTIN, LED_ACTIVE_LOW ? HIGH : LOW);
+  pinMode(LED_BUILTIN, OUTPUT);
+#endif
 }
+
+inline void setLedActive(bool activeLevel) {
+  const bool high = activeLevel != (LED_ACTIVE_LOW != 0);
+#if defined(PORTB) && defined(PB5) && (LED_BUILTIN == 13)
+  if (high) PORTB |= _BV(PB5); else PORTB &= uint8_t(~_BV(PB5));
+#else
+  digitalWrite(LED_BUILTIN, high ? HIGH : LOW);
+#endif
+}
+
+// Native ATmega328P 1 KB hardware EEPROM: last two bytes hold address and ~address.
+void saveAddress(uint8_t value) {
+  eeprom_update_byte(reinterpret_cast<uint8_t *>(E2END - 1), value);
+  eeprom_update_byte(reinterpret_cast<uint8_t *>(E2END), uint8_t(~value));
+}
+
 uint8_t loadAddress() {
 #if WORKER_SLOT > 0
   const uint8_t selected = addressFor(WORKER_SLOT);
 #else
-  const uint8_t stored = eeprom_read_byte((const uint8_t *)(E2END - 1));
-  const uint8_t check = eeprom_read_byte((const uint8_t *)E2END);
+  const uint8_t stored = eeprom_read_byte(reinterpret_cast<const uint8_t *>(E2END - 1));
+  const uint8_t check  = eeprom_read_byte(reinterpret_cast<const uint8_t *>(E2END));
   if (assigned(stored) && uint8_t(~stored) == check) return stored;
   // Import the old Tiny Slave slot without modifying byte 0.
-  const uint8_t legacy = eeprom_read_byte((const uint8_t *)0);
+  const uint8_t legacy = eeprom_read_byte(reinterpret_cast<const uint8_t *>(0));
   if (!legacy || legacy > 12) return setupAddress;
   const uint8_t selected = addressFor(legacy);
 #endif
@@ -67,7 +93,7 @@ void serviceLed() {
   const uint32_t now = millis();
   if (ledPhase == LedPhase::On) {
     if (now - ledChangedMs < 100) return;
-    digitalWrite(LED_BUILTIN, LED_ACTIVE_LOW ? HIGH : LOW);
+    setLedActive(false);
     ledPhase = LedPhase::Gap;
     ledChangedMs = now;
     return;
@@ -75,7 +101,7 @@ void serviceLed() {
   if (ledPhase == LedPhase::Gap && now - ledChangedMs < 150) return;
   if (pendingFlashes) {
     ATOMIC_BLOCK(ATOMIC_RESTORESTATE) { --pendingFlashes; }
-    digitalWrite(LED_BUILTIN, LED_ACTIVE_LOW ? LOW : HIGH);
+    setLedActive(true);
     ledPhase = LedPhase::On;
     ledChangedMs = now;
   } else {
@@ -116,8 +142,7 @@ void receiveFrame() {
     }
   }
 }
-// The constant payload lives in program flash. Reuse the status buffer and
-// existing CRC routine only for the selected read.
+
 const DeviceInfo deviceInfo PROGMEM = {
   {SIGNATURE_0, SIGNATURE_1, SIGNATURE_2},
   {uint8_t(F_CPU), uint8_t(F_CPU >> 8), uint8_t(F_CPU >> 16), uint8_t(F_CPU >> 24)},
@@ -139,20 +164,42 @@ void snapshot() {
   put32(tx + 10, computeUs); put32(tx + 14, idleMs);
   tx[18] = crc(tx, 18);
 }
-void incrementDigits() {
-  uint8_t i = digitCount;
+
+// Advances canonical decimal digits[] by 10^trailingZeros (0 -> +1, 1 -> +10, 2 -> +100).
+void advanceDigitsPow10(uint8_t trailingZeros) {
+  uint8_t i = uint8_t(digitCount - trailingZeros);
   while (i && digits[i - 1] == '9') digits[--i] = '0';
-  if (i) { ++digits[i - 1]; return; }
-  digits[0] = '1';
-  digits[digitCount++] = '0';
-  digits[digitCount] = 0;
+  if (i) {
+    ++digits[i - 1];
+  } else {
+    digits[0] = '1';
+    for (uint8_t z = 1; z <= digitCount; ++z) digits[z] = '0';
+    ++digitCount;
+    digits[digitCount] = 0;
+    return;
+  }
+  for (uint8_t z = uint8_t(digitCount - trailingZeros); z < digitCount; ++z)
+    digits[z] = '0';
 }
+
+inline void finishJob(bool found, uint32_t finalNonce) {
+  const uint32_t elapsed = micros() - startedUs;
+  ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
+    if (state == Mining) {
+      answer = finalNonce;
+      computeUs = elapsed;
+      finishedMs = millis();
+      haveFinished = true;
+      state = found ? Found : Exhausted;
+    }
+  }
+}
+
 void enableTwi() {
   TWAR = address << 1;
   TWCR = _BV(TWINT) | _BV(TWEN) | _BV(TWEA) | _BV(TWIE);
 }
-// Recover from a controller reset in the middle of a byte without disturbing
-// the current calculation or EEPROM.
+
 void serviceTwiTimeout() {
   if (PINC & _BV(PC5)) { watchingClock = false; return; }
   const uint32_t now = millis();
@@ -179,13 +226,13 @@ ISR(TWI_vect) {
   twiProgress = true;
   switch (TW_STATUS) {
     case TW_SR_SLA_ACK:
-      infoPending = false; // A new write supersedes any unread selection.
+      infoPending = false;
       rxCount = rxCrc = 0; overflow = false; break;
     case TW_SR_DATA_ACK:
       if (rxCount < sizeof(rx)) {
         const uint8_t data = TWDR;
         rx[rxCount++] = data;
-        rxCrc = crcByte(rxCrc, data);  // A valid frame including its CRC has zero residue.
+        rxCrc = crcByte(rxCrc, data);
       } else overflow = true;
       break;
     case TW_SR_STOP:
@@ -198,7 +245,6 @@ ISR(TWI_vect) {
       else { txIndex = txSize + 1; TWDR = 0xFF; }
       break;
     case TW_ST_DATA_NACK:
-      // The controller ends a normal read with a NACK on the last byte.
       if (txSize == packetSize && txIndex == packetSize && tx[3] == Found && !resultDelivered) {
         resultDelivered = true;
         if (pendingFlashes < UINT8_MAX) ++pendingFlashes;
@@ -216,9 +262,15 @@ ISR(TWI_vect) {
 }
 
 void initWorker() {
+  // Disable unused ATmega328P analog comparator and idle peripheral clocks (keep TWI + Timer0).
+#if defined(ACSR) && defined(ACD)
+  ACSR |= _BV(ACD);
+#endif
+#if defined(PRR) && defined(PRADC) && defined(PRUSART0) && defined(PRSPI) && defined(PRTIM1) && defined(PRTIM2)
+  PRR = _BV(PRADC) | _BV(PRUSART0) | _BV(PRSPI) | _BV(PRTIM1) | _BV(PRTIM2);
+#endif
   address = loadAddress();
-  digitalWrite(LED_BUILTIN, LED_ACTIVE_LOW ? HIGH : LOW);
-  pinMode(LED_BUILTIN, OUTPUT);
+  initLedPin();
   pendingFlashes = 2;
   ledPhase = LedPhase::Idle;
   enableTwi();
@@ -246,22 +298,63 @@ void serviceWorker() {
       }
     }
     if (!acquired) return;
-    candidate = 0; strcpy(digits, "0"); digitCount = 1;
+    candidate = 0; digits[0] = '0'; digits[1] = 0; digitCount = 1;
     startedUs = micros();
-    prepareHash(sha, active.prefix, active.target);
+    prepareHash(ducoJob, active.prefix, active.target);
   }
   if (state != Mining) return;
-  const bool found = matchesNonce(sha, digits, digitCount);
-  if (found || candidate == active.limit) {
-    const uint32_t elapsed = micros() - startedUs;
-    ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
-      if (state == Mining) {
-        answer = candidate; computeUs = elapsed;
-        finishedMs = millis(); haveFinished = true;
-        state = found ? Found : Exhausted;
+
+  const uint32_t remaining = active.limit - candidate;
+
+  // Fast path 1: 2D Serpentine Gray century block (100 nonces, digits >= 3).
+  if (digitCount >= 3 && remaining >= 99U) {
+    const bool tensRev = (ducoJob.lastLength == digitCount &&
+                          ducoJob.lastDigits[digitCount - 2] == '4');
+    uint8_t hitUnit = 0;
+    for (uint8_t td = 0; td < 10U; ++td) {
+      if (state != Mining) return;
+      const uint8_t tDigit = grayDigitAt(tensRev, td);
+      digits[digitCount - 2] = char('0' + tDigit);
+      const bool unitRev = (ducoJob.lastLength == digitCount &&
+                            ducoJob.lastDigits[digitCount - 1] == '4');
+      if (searchDecade(ducoJob, digits, digitCount, unitRev, hitUnit)) {
+        finishJob(true, candidate + 10UL * tDigit + hitUnit);
+        return;
       }
     }
+    if (remaining == 99U) {
+      finishJob(false, active.limit);
+    } else {
+      candidate += 100UL;
+      advanceDigitsPow10(2);
+    }
+    return;
+  }
+
+  // Fast path 2: 1D Serpentine Gray decade block (10 nonces, 1..5 digits).
+  if (remaining >= 9U) {
+    const bool unitRev = (ducoJob.lastLength == digitCount &&
+                          ducoJob.lastDigits[digitCount - 1] == '4');
+    uint8_t hitUnit = 0;
+    if (searchDecade(ducoJob, digits, digitCount, unitRev, hitUnit)) {
+      finishJob(true, candidate + hitUnit);
+      return;
+    }
+    if (remaining == 9U) {
+      finishJob(false, active.limit);
+    } else {
+      candidate += 10UL;
+      advanceDigitsPow10(1);
+    }
+    return;
+  }
+
+  // Exact tail fallback (< 10 remaining nonces at the end of an exhausted range).
+  const bool found = matchesNonce(ducoJob, digits, digitCount);
+  if (found || candidate == active.limit) {
+    finishJob(found, candidate);
   } else {
-    ++candidate; incrementDigits();
+    ++candidate;
+    advanceDigitsPow10(0);
   }
 }
