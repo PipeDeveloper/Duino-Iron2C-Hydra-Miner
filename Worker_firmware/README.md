@@ -1,10 +1,10 @@
 # AVR worker firmware
 
-Select the sketch for the MCU fitted to the PCB. All three workers speak Hydra I²C protocol v1 and can share a bus. The controller assigns jobs independently to each enabled slot.
+Select the sketch for the MCU fitted to the PCB. The ATmega workers listed here speak Hydra I²C protocol v1 and can share a bus. The controller assigns jobs independently to each enabled slot.
 
 | Worker and build guide | Firmware | Arduino IDE selection (MiniCore) | PlatformIO environment |
 | --- | --- | --- | --- |
-| [ATmega8 / 8A](ATmega8_Worker_firmware/README.md) | 1.1.0 | ATmega8 | `worker` |
+| [ATmega8 / 8A](ATmega8_Worker_firmware/README.md) | 1.2.0 | ATmega8 | `worker_atmega8_16` (alias `worker`) / `worker_atmega8_8` |
 | [ATmega168 family](ATmega168_Worker_firmware/README.md) | 1.1.0 | ATmega168 → 168 / 168A for ATmega168, 168P / 168PA for P or PA | `worker168` / `worker168p` |
 | [ATmega328P](ATmega328P_Worker_firmware/README.md) | 1.3.0 | ATmega328 → 328P / 328PA, or Arduino AVR Boards → Arduino Uno for a factory Uno R3 | `worker328p` |
 
@@ -12,18 +12,22 @@ Select the sketch for the MCU fitted to the PCB. All three workers speak Hydra I
 
 **Program flash** is the number of bytes occupied by the compiled application. **Chip flash** is the physical capacity. A bootloader reduces the space available to the sketch. **H/s** is the number of nonce candidates checked per second by one worker.
 
+### ATmega8 hardware measurement
+
+[ATmega8 1.2.0](ATmega8_Worker_firmware/README.md#performance) recorded **3,349.1–3,350.3 H/s** before the I²C and timing corrections. The subsequent Arduino IDE build used **7,764 / 7,808 B** of program flash with UART0 and **400 / 1,024 B** of global SRAM. The [worker guide](ATmega8_Worker_firmware/README.md#performance) lists simulations for both clock profiles separately.
+
 ### ATmega328P hardware measurement
 
 [ATmega328P 1.3.0](ATmega328P_Worker_firmware/README.md#performance) recorded **3,860 H/s**. Arduino IDE reported **29,330 / 30,720 B** of program flash (95%) and **686 / 2,048 B** of global SRAM (33%).
 
-### ATmega8 and ATmega168P simulation results
+### ATmega8 and ATmega168P simulation results for version 1.1.0
 
 | Release target | Chip flash (bytes) | Program flash used (bytes) | Global SRAM (bytes) | Median compute time (s) | H/s at 16 MHz |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | ATmega8 1.1.0 | 8,192 | 6,264 | 392 | 1.152152 | **868.8** |
 | ATmega168P 1.1.0 | 16,384 | 14,358 | 392 | 0.517104 | **1,935.8** |
 
-**Build settings.** The table uses MiniCore 3.1.3, AVR-GCC 7.3.0, external 16 MHz, LTO enabled and no bootloader. For the ATmega8 and ATmega168 family, selecting the MiniCore UART0 bootloader produced the same application sizes and left 1,544 and 1,642 bytes of usable sketch space, respectively. The repository's PlatformIO environments `worker`, `worker168` and `worker168p` also compiled successfully and matched the flash, SRAM and nonce-1000 timings in the table.
+**Build settings.** The table uses MiniCore 3.1.3, AVR-GCC 7.3.0, external 16 MHz, LTO enabled and no bootloader. For the ATmega8 and ATmega168 family, selecting the MiniCore UART0 bootloader produced the same application sizes and left 1,544 and 1,642 bytes of usable sketch space, respectively. These results apply to the 1.1.0 builds. The current `worker` environment selects ATmega8 1.2.0 at 16 MHz.
 
 **Benchmark method.** The full worker ran under simavr. The test supplied the same I²C job frames as the master, polled the TWI interrupt handler at approximately 40 ms intervals, requested device identification during each job and verified the result nonce, job ID and response CRC. After a nonce-50 warm-up, the median of three nonce-1000 jobs gives the time for 1,001 candidates. Divide 1,001 by that time in seconds for H/s. These are simulated worker compute rates. Pool and network delays are excluded.
 
@@ -46,7 +50,7 @@ Each worker guide provides the board identifier, clock options, compile command 
 
 ## PlatformIO
 
-Open the **repository root** or one **individual sketch directory**. This overview directory groups the sketches. In VS Code select **PlatformIO → Project Tasks → target environment → General → Build**. Run **Upload** with the target connected. The supplied AVR environments select a 16 MHz clock and USBasp. Check the clock against the actual AVR before uploading.
+Open the **repository root** or one **individual sketch directory**. This overview directory groups the sketches. In VS Code select **PlatformIO → Project Tasks → target environment → General → Build**. Run **Upload** with the target connected. The ATmega profiles use USBasp. Choose `worker_atmega8_8` for the ATmega8 internal 8 MHz oscillator. The other profiles listed here use 16 MHz. Check the clock against the actual AVR before uploading.
 
 For example, from the repository root, compile and upload an ATmega168P/PA with:
 

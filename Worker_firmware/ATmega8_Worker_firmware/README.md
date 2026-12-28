@@ -1,23 +1,27 @@
 # ATmega8 / ATmega8A worker firmware
 
-**Worker 1.1.0 · ESP8266 master 1.0.0 · Hydra I²C protocol v1**
+**Worker 1.2.0 · ESP8266 and ESP32 masters · Hydra I²C protocol v1**
 
-The two CLI examples cover an external 16 MHz clock with UART and an internal 8 MHz clock with ISP. Each chip runs one DUCO-S1A job at a time and returns the solution to its assigned slot on the master.
+The same sketch supports the ATmega8 and ATmega8A with a **16 MHz external crystal** or the **8 MHz internal RC oscillator**. Each chip occupies one worker slot on the I²C bus.
 
 ## Before compiling
 
-- Open [ATmega8_Worker_firmware.ino](ATmega8_Worker_firmware.ino) in the `ATmega8_Worker_firmware/` directory. Keep the supplied C++ and header files together.
-- Identify the chip marking, clock source and upload method. The oscillator, programmed fuses and build setting for `F_CPU` must agree. The worker uses the AVR core and the included hash engine.
+- Extract [ATmega8_Worker_firmware.ino](ATmega8_Worker_firmware.ino) and its folder into a **clean directory**. Keep both uppercase `.S` files and all headers together. If upgrading in place from 1.1.0, remove `Worker.cpp` and `duco_hash.cpp` first. They define symbols that the assembly files now provide.
+- Check the oscillator, supply voltage and fuse settings for the installed chip. The firmware accepts only `F_CPU = 16000000` or `8000000`. A clock mismatch affects the reported frequency, elapsed time and H/s.
+- Edit [Config.h](Config.h) before building. The defaults are `WORKER_SLOT 0`, `LED_PIN 5` (Arduino D13), `LED_ACTIVE_LOW 0` and `WDT_EN 1`. The watchdog is enabled with a nominal timeout of about 2 seconds. Check that any third-party bootloader handles watchdog resets.
 
 ## Wiring, address and first test
 
-| Signal | AVR pin | ESP8266 master default |
-| --- | --- | --- |
-| SDA | PC4 / SDA | GPIO4 |
-| SCL | PC5 / SCL | GPIO5 |
-| Ground | GND | GND |
+| Signal | Arduino / MiniCore | ATmega8 port | ESP8266 master default | ESP32 DevKit V1 default |
+| --- | --- | --- | --- | --- |
+| SDA | A4 | PC4 | GPIO4 | GPIO21 |
+| SCL | A5 | PC5 | GPIO5 | GPIO22 |
+| Status LED | D13 (`LED_BUILTIN`) | PB5 / SCK | — | — |
+| Ground | GND | GND | GND | GND |
 
-Use the GPIOs selected in **General Settings** if the master has been reconfigured. The default bus runs at 100 kHz. Check the supply levels and pull-ups against the [hardware guide](../../README.md#hardware).
+**Keep `LED_PIN 5` for D13.** The assembly driver selects a bit in `PORTB`. Bit 5 corresponds to D13 in MiniCore. On a custom PCB, check the [ATmega8A pin diagrams](https://www.microchip.com/content/dam/mchp/documents/OTH/ProductDocuments/DataSheets/Microchip8bitmcuAVRATmega8Adatasheetsummary40001991A.pdf#page=9). The LED signal is on physical pin 19 in PDIP-28 and pin 17 in TQFP-32. SDA and SCL use pins 27 and 28 in both packages. On PDIP-28, connect both ground pins (8 and 22).
+
+If you changed the master's pins in **General Settings**, use the selected GPIOs. Start at **100 kHz**. Connect both grounds and power both VCC and AVCC on the AVR. For a 5 V worker and a 3.3 V master, use a bidirectional I²C level shifter with pull-ups on each side to the corresponding logic supply. Keep 5 V off the ESP pins. See [Hardware](../../README.md#hardware).
 
 ### Worker addresses
 
@@ -29,12 +33,12 @@ Edit **[Config.h](Config.h)** in this worker's sketch folder **before compiling*
 
 | Setting | What to do |
 | --- | --- |
-| `0` · shared image | Upload the same firmware to every chip. Each worker uses its address from EEPROM. A blank worker listens at `0x30` until assigned. |
+| `0` · shared image | Upload the same firmware to every chip. Each worker loads its address from EEPROM (automatically migrating legacy slots `1`–`12` from byte `0` if `0x1FE`/`0x1FF` are unassigned). A blank worker listens at `0x30` until assigned. |
 | `1`–`36` · fixed slot | Replace `0` with an unused slot number, rebuild and upload to the intended chip. For example, `#define WORKER_SLOT 1` sets W01 to `0x10` at startup. Give each chip on the bus a different slot. |
 
-W01–W32 use `0x10`–`0x2F`. W33–W36 use `0x31`–`0x34`. The master reserves `0x30` for assignment. The last two EEPROM bytes (`0x1FE`, `0x1FF`) store the address and its complement.
+W01–W32 use `0x10`–`0x2F`. W33–W36 use `0x31`–`0x34`. The master reserves `0x30` for assignment. The last two EEPROM bytes (`0x1FE`, `0x1FF`) store the address and its bitwise complement.
 
-After uploading a **shared image**, connect only one unassigned worker at a time. On the **ESP8266 master's** serial monitor, select **115200 baud** and a **newline** terminator. If W01 is free, send each command after the preceding operation finishes.
+Connect only **one unassigned worker** at a time. Open the master’s serial monitor at **115200 baud** with a **newline** terminator. Send `scan` first. If the worker already has a valid address, skip assignment. For a blank worker at `0x30` and an unused W01 slot, the complete sequence is
 
 ~~~text
 scan
@@ -42,28 +46,28 @@ assign 1
 scan
 ~~~
 
-The first scan should show `0x30 UNASSIGNED`. The second should show `0x10 worker`. Power-cycle the worker and scan once more to confirm the saved address. For a fixed-slot build, go directly to the verification scan.
+Wait for each command to finish. The address should change from `0x30` to `0x10`. Power-cycle the worker and scan once more to confirm the saved address.
 
 ### First test
 
 1. On the master, open **Settings → Mining Settings → Workers**. Set **Worker count** to the highest assigned slot, enable the relevant slots and save.
-2. Open **Dashboard → Workers**. Check the model (`ATmega8/8A`) and firmware **1.1.0**. The built-in LED flashes twice at startup. For an active-low LED, set `LED_ACTIVE_LOW` to `1` in [Config.h](Config.h) before uploading.
+2. Open **Dashboard → Workers**. Check the model (`ATmega8/8A`) and firmware **1.2.0**. The status LED on D13 flashes twice at startup (`100 ms` ON / `150 ms` OFF). For an active-low LED, set `LED_ACTIVE_LOW` to `1` in [Config.h](Config.h) before uploading.
 3. Select **Mining Settings → Mining → Operating mode → Local diagnostics** and save. This setting applies to the whole rig. The master runs a nonce-50 warm-up and then repeats nonce 1000. Look for `W01 OK nonce=1000` on the master's serial monitor when using the example slot.
-4. Return to **Mine in pool** and save to resume pool jobs. A single worker LED flash marks the master's first complete I²C read of a solved job. The master's **Console** reports the subsequent pool verdict.
+4. Return to **Mine in pool** and save to resume pool jobs. A single worker LED flash marks the master's first complete I²C read of a solved job. Check the master's **Console** for pool acceptance.
 
 ## Arduino IDE
 
 1. In Arduino IDE 2, add the [MiniCore package index](https://mcudude.github.io/MiniCore/package_MCUdude_MiniCore_index.json) in **Preferences → Additional Boards Manager URLs**, then install **MiniCore 3.1.3** in **Boards Manager**.
-2. Select **MiniCore → ATmega8** for both chip markings.
+2. Select **MiniCore → ATmega8** for both `ATmega8` and `ATmega8A` chip markings.
+3. Select the physical clock (**External 16 MHz** or **Internal 8 MHz**), **LTO enabled** and **EEPROM retained**. Choose **Yes (UART0)** for an existing compatible serial bootloader or **No bootloader** for ISP.
+4. Click **Verify** and check the actual sketch size against **7,808 B** for UART0 or **8,192 B** for ISP. The [recorded UART0 build](#performance) left only 44 bytes free. If the sketch exceeds 7,808 B, use the ISP configuration and program the matching fuses before uploading.
+5. For serial upload, select the port and click **Upload**. For ISP, select your programmer and use **Sketch → Upload Using Programmer**.
 
-3. With MiniCore, select the physical clock, **LTO enabled** and **EEPROM retained**. For an existing compatible UART0 bootloader select **Yes (UART0)**. For ISP use **No bootloader**.
-4. Click **Verify**. For serial upload, select the port and click **Upload**. For ISP, select your programmer and use **Sketch → Upload Using Programmer**.
-
-For a new chip or an intentional fuse change, **Tools → Burn Bootloader** applies the selected MiniCore fuse settings through ISP, including when **No bootloader** is selected. Chip erase can clear the stored address depending on the existing EESAVE fuse. Verify the slot after programming.
+For a new chip or an intentional fuse change, **Tools → Burn Bootloader** applies the selected MiniCore fuse settings through ISP, including when **No bootloader** is selected. A chip erase can clear the saved address depending on the existing EESAVE fuse. Verify the slot after programming.
 
 ## Arduino CLI
 
-Run the commands from this sketch directory using Arduino CLI 1.6.0. For MiniCore, configure the board index once and install the core.
+Run these commands from the sketch directory. Add the board index once and install the same MiniCore version as in Arduino IDE.
 
 ~~~sh
 arduino-cli config add board_manager.additional_urls https://mcudude.github.io/MiniCore/package_MCUdude_MiniCore_index.json
@@ -71,7 +75,7 @@ arduino-cli core update-index
 arduino-cli core install MiniCore:avr@3.1.3
 ~~~
 
-**External 16 MHz with UART0.** Replace `COM6` with the serial adapter port.
+**External 16 MHz with UART0.** Replace `COM6` with the serial adapter port. Upload only after checking that the sketch fits.
 
 ~~~sh
 arduino-cli compile --fqbn MiniCore:avr:8:clock=16MHz_external,bootloader=uart0,eeprom=keep,LTO=Os_flto --output-dir build/uart .
@@ -85,63 +89,93 @@ arduino-cli compile --fqbn MiniCore:avr:8:clock=8MHz_internal,bootloader=no_boot
 arduino-cli upload --fqbn MiniCore:avr:8:clock=8MHz_internal,bootloader=no_bootloader,eeprom=keep,LTO=Os_flto --programmer usbasp --input-dir build/isp .
 ~~~
 
-The worker writes its address at runtime. An empty `.eep` output is expected when the sketch contains no EEPROM initializer. Use the startup flashes and `scan` to check the installed sketch.
+For external 16 MHz over ISP, use `clock=16MHz_external` in both ISP commands. An empty `.eep` file is expected because the worker writes its address at runtime.
 
 ## PlatformIO
 
-Open the repository root or this sketch directory in PlatformIO. In **Project Tasks**, select the environment for your chip and use **General → Build** or **Upload**. The [module configuration](platformio.ini) uses `platformio/atmelavr@5.1.0`, a 16 MHz CPU clock and USBasp. If the board uses a different clock, set `board_build.f_cpu` to the actual frequency. Programming the fuses is a separate operation.
+Open the [repository root](../../platformio.ini) or the [worker folder](platformio.ini). Both use [boards.ini](boards.ini) with `platformio/atmelavr@5.1.0`, MiniCore, LTO and USBasp. In **Project Tasks**, choose the environment matching your hardware, then **General → Build** or **Upload**.
+
+| Environment | Clock | Selection |
+| --- | --- | --- |
+| `worker_atmega8_16` | 16 MHz external | Default in this worker folder |
+| `worker` | 16 MHz external | Alias for existing scripts and CI |
+| `worker_atmega8_8` | 8 MHz internal | Select explicitly |
+
+From the root, always select a worker environment. The root default is the `wemos_d1_mini` master. Use one pair of commands for the installed clock.
 
 ~~~sh
-pio run -e worker
-pio run -e worker -t upload
+# External 16 MHz
+pio run -e worker_atmega8_16
+pio run -e worker_atmega8_16 -t upload
+
+# Internal 8 MHz
+pio run -e worker_atmega8_8
+pio run -e worker_atmega8_8 -t upload
 ~~~
+
+The build sets `F_CPU`. Configure the oscillator and fuses separately. Both projects select only `worker_twi.S` and `duco_hash_mega8.S` for this target. The worker supplies its own `main()` and interrupt handlers.
 
 ## Performance
 
-| Build target | Program flash | Global SRAM | Median time for nonce 1000 | Hashrate |
-| --- | ---: | ---: | ---: | ---: |
-| ATmega8 1.1.0 | 6,264 B | 392 B | 1.152152 s | **868.8 H/s** |
+**Hardware.** The original 1.2.0 worker reported **3,349.1–3,350.3 H/s** on an ATmega8. The hardware clock was not recorded. This is the observed range before the TWI and timing corrections. The mining engine is unchanged.
 
-The figures use MiniCore 3.1.3, AVR-GCC 7.3.0, external 16 MHz, LTO enabled and no bootloader. The full firmware ran in simavr. The median covers three jobs after warm-up. A nonce of 1000 takes 1,001 attempts including nonce zero. H/s uses the AVR's compute time and excludes pool and network latency.
+**Simulation.** The following results also precede the corrections. A job ending at nonce 1000 includes 1,001 attempts, starting at zero. The reported rate excludes network and pool delays.
 
-The 16 MHz MiniCore UART0 profile also uses 6,264 bytes. Its 7,808-byte sketch limit leaves 1,544 bytes available.
+| Worker | Clock | Cycles per hash | Median compute time | Simulated H/s | Reported to master |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1.2.0 | 16 MHz external | 4,812.5 | 0.3011 s | **3,324.7** | 3,324.7 |
+| 1.2.0 | 8 MHz internal | 4,839.2 | 0.6055 s | **1,653.2** | 1,653.2 |
+| 1.1.0 reference | 16 MHz external | — | 1.152152 s | **868.8** | — |
+
+**Arduino IDE build after the corrections.** The UART0 build used **7,764 of 7,808 B** of program flash (99%) and **400 of 1,024 B** of global SRAM (39%). This leaves **44 B** for program growth and **624 B** for the stack, local variables and interrupt handlers. Verify the size again if you change the toolchain or build settings.
+
+This build report covers memory use. The hardware rate and the simulation results above were recorded before the timing and I²C changes.
 
 [Compare all workers](../README.md#program-flash-and-hashrate) · [Measure H/s on hardware](../README.md#measuring-hs-on-a-physical-worker)
 
 ## Engine Protocol and Source
 
-The ATmega8 caches the SHA-1 state after the ten rounds shared by every nonce in the job. A 16-word circular buffer holds the message schedule. A filter after round 76 discards candidates early. Candidates that pass must match all 160 digest bits. The C++ implementation and inline AVR rotations fit in the 8 KiB device.
+The master sends `BEGIN` (28 bytes), `TAIL` (24 bytes) and `START` (24 bytes). The TWI interrupt handler receives these frames and serves status and identification requests. The worker rejects job ID zero. A bus error, a failed CRC or an SCL timeout during loading discards the incomplete transfer. The timeout is approximately 100 ms with SCL low and no TWI progress. Restart with `BEGIN`. Recovery keeps a ready job, a running job or a completed result available.
 
-The master sends a job in three frames of 28, 24 and 24 bytes. A normal status read returns 19 bytes, including the job ID. The TWI interrupt handler serves status and identification requests while the main loop searches.
+The normal 19-byte status packet uses little-endian integers. Bytes 10–13 contain `computeUs` and bytes 14–17 contain `idleMs`. Byte 18 is the CRC-8. Timer0 runs at `F_CPU / 64`. The worker counts 250 ticks per millisecond at 16 MHz or 125 at 8 MHz, rounding down to whole milliseconds. The first job reports zero idle time. Intervals must be shorter than one full 32-bit timer period, about 4 h 46 min at 16 MHz or 9 h 33 min at 8 MHz.
 
 ### GET_DEVICE_INFO (I²C v1 extension)
 
-Write `05 1B` (opcode and CRC), send STOP, then read 13 bytes. NACK the final byte and send STOP. The first read after the request returns identification. Subsequent reads return normal mining status. A new write cancels a pending selection.
+Write `05 1B` (opcode and CRC), send STOP or a repeated START, then read 13 bytes. CRC-8 uses polynomial `0x07`, MSB first, no reflection, initial value `0x00` and final XOR `0x00`. NACK the final byte and send STOP. The first read after the request returns identification. Subsequent reads return normal mining status. A new write cancels a pending selection.
 
 | Bytes (zero-based) | Meaning |
 | --- | --- |
-| 0–2 | MCU signature from the selected AVR device header, in `SIGNATURE_0`, `SIGNATURE_1`, `SIGNATURE_2` order |
+| 0–2 | MCU signature (`1E 93 07` for ATmega8 / ATmega8A) |
 | 3–6 | Configured `F_CPU` in Hz, unsigned 32-bit little-endian |
-| 7–9 | Worker firmware major, minor and patch |
+| 7–9 | Worker firmware major, minor and patch (`01 02 00`) |
 | 10 | I²C protocol version (`01`) |
 | 11 | Capabilities (`01` for identification support, bits 1–7 reserved) |
-| 12 | CRC-8 over bytes 0–11 |
+| 12 | CRC-8 over bytes 0–11 (poly `0x07`, init/xorout `0x00`) |
 
-ATmega8 and ATmega8A report `1E 93 07`. The request and response use CRC-8 polynomial `0x07`, initial value `0x00`, MSB first, no reflection and final XOR `0x00`. The request CRC covers the opcode.
-
-At 16 MHz, an ATmega8 running worker 1.1.0 returns the following 13 bytes.
+**16 MHz identification reply**
 
 ~~~text
-1E 93 07  00 24 F4 00  01 01 00  01  01  0C
+1E 93 07  00 24 F4 00  01 02 00  01  01  36
+~~~
+
+**8 MHz identification reply**
+
+~~~text
+1E 93 07  00 12 7A 00  01 02 00  01  01  A9
 ~~~
 
 ### Source files
 
 | File | Role |
 | --- | --- |
-| [Config.h](Config.h) | Slot selection and LED polarity |
-| [Worker.cpp](Worker.cpp) | TWI handler, EEPROM addressing, jobs and LED events |
-| [Bus.h](Bus.h) | Command IDs, wire layout, slot mapping and CRC-8 |
-| [duco_hash.cpp](duco_hash.cpp) | Job preparation and candidate verification |
+| [ATmega8_Worker_firmware.ino](ATmega8_Worker_firmware.ino) | Sketch entry point calling `initWorker` and `serviceWorker` |
+| [Config.h](Config.h) | Slot selection, LED port bit and polarity, and watchdog switch (`WDT_EN`) |
+| [Worker.h](Worker.h) | Firmware version (`1.2.0`) and `extern "C"` entry declarations |
+| [duco_hash.h](duco_hash.h) | Shared workspace declarations for the `avr4` SHA-1 engine |
+| [worker_twi.S](worker_twi.S) | Entry point, TWI interrupt handler, EEPROM addressing, Timer0, watchdog and LED |
+| [duco_hash_mega8.S](duco_hash_mega8.S) | ATmega8 job processing engine |
+| [Bus.h](Bus.h) | Command IDs, wire layout, slot mapping and CRC-8 definitions |
+| [platformio.ini](platformio.ini) | Standalone project, default profile and source filter |
+| [boards.ini](boards.ini) | Shared 16 MHz and 8 MHz profiles and the `worker` alias |
 
-[ESP8266 master guide](../../Master_firmware/ESP8266_Master_firmware/README.md) · [Upstream Duino-Coin license](../../LICENSE-Duino-Coin.txt)
+[ESP8266 master guide](../../Master_firmware/ESP8266_Master_firmware/README.md) · [ESP32 master guide](../../Master_firmware/ESP32_Master_firmware/README.md) · [Upstream Duino-Coin license](../../LICENSE-Duino-Coin.txt)

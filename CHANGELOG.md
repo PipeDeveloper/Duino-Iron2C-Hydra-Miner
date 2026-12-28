@@ -1,5 +1,13 @@
 # Changelog
 
+## ATmega8 / ATmega8A worker 1.2.0
+
+- Replaced the C++ worker with the ATmega8 assembly implementation. Hydra I²C v1 and the EEPROM slot map remain unchanged.
+- Discard incomplete transfers on TWI errors or SCL timeouts and reject zero job IDs before changing the active ID.
+- Report idle time in whole milliseconds using the full 32-bit field and resample Timer0 when an overflow is pending.
+- Added shared PlatformIO profiles for 16 MHz external and 8 MHz internal clocks. The `worker` alias keeps existing 16 MHz builds working. Both clocks are covered by the PlatformIO and Arduino CLI matrices.
+- Documented MiniCore pin names, the 7,764 B UART0 build and its 400 B global SRAM usage.
+
 ## ATmega328P worker 1.3.0
 
 - Improved the algorithm implementation and tuned the AVR assembly for the ATmega328P architecture.

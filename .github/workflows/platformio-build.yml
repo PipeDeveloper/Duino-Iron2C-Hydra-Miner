@@ -44,7 +44,8 @@ jobs:
           - esp12e
           - esp12f
           - generic_esp8266_4mb
-          - worker
+          - worker  # ATmega8 at 16 MHz (alias of worker_atmega8_16)
+          - worker_atmega8_8
           - worker168
           - worker168p
           - worker328p

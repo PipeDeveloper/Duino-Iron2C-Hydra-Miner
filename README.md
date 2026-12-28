@@ -23,7 +23,7 @@ The ESP32 master runs firmware **1.0.0**, with a DevKit V1 / WROOM-32 reference 
 | --- | --- | --- | --- |
 | [ESP8266 master](Master_firmware/ESP8266_Master_firmware/README.md) | 1.0.0 | [ESP8266_Master_firmware.ino](Master_firmware/ESP8266_Master_firmware/ESP8266_Master_firmware.ino) | Install once over USB. Use the web updater for later controller releases. |
 | [ESP32 master](Master_firmware/ESP32_Master_firmware/README.md) | 1.0.0 | [ESP32_Master_firmware.ino](Master_firmware/ESP32_Master_firmware/ESP32_Master_firmware.ino) | Upload by USB for the first hardware test. |
-| [ATmega8 worker](Worker_firmware/ATmega8_Worker_firmware/README.md) | 1.1.0 | [ATmega8_Worker_firmware.ino](Worker_firmware/ATmega8_Worker_firmware/ATmega8_Worker_firmware.ino) | Program each AVR by UART or ISP. Assign a different I²C address to every chip. |
+| [ATmega8 worker](Worker_firmware/ATmega8_Worker_firmware/README.md) | 1.2.0 | [ATmega8_Worker_firmware.ino](Worker_firmware/ATmega8_Worker_firmware/ATmega8_Worker_firmware.ino) | Program each AVR by UART or ISP. Assign a different I²C address to every chip. |
 | [ATmega168 / 168P / 168PA worker](Worker_firmware/ATmega168_Worker_firmware/README.md) | 1.1.0 | [ATmega168_Worker_firmware.ino](Worker_firmware/ATmega168_Worker_firmware/ATmega168_Worker_firmware.ino) | Select MiniCore → ATmega168 and the variant printed on the MCU. |
 | [ATmega328P worker](Worker_firmware/ATmega328P_Worker_firmware/README.md) | 1.3.0 | [ATmega328P_Worker_firmware.ino](Worker_firmware/ATmega328P_Worker_firmware/ATmega328P_Worker_firmware.ino) | Use for an ATmega328P on the same bus. Select a free slot in the shared W01–W36 range. |
 
@@ -38,7 +38,7 @@ GitHub Actions compiles the source on pushes and pull requests to `main` that af
 | LOLIN D1 mini and D1 R2 | `wemos_d1_mini`, `wemos_d1_r2` | ESP8266 Core · D1 R2 & mini |
 | NodeMCU 1.0 and V2 | `nodemcu_v1`, `nodemcu_v2` | ESP8266 Core · NodeMCU 1.0 |
 | ESP-12E, ESP-12F and generic ESP8266 (4 MB) | `esp12e`, `esp12f`, `generic_esp8266_4mb` | ESP8266 Core · Generic 4 MB, DIO at 40 MHz |
-| ATmega8 | `worker` | MiniCore · external 16 MHz/UART and internal 8 MHz/ISP |
+| ATmega8 / 8A | `worker` (16 MHz), `worker_atmega8_8` (8 MHz) | MiniCore · external 16 MHz/UART and internal 8 MHz/ISP |
 | ATmega168 and ATmega168P/PA | `worker168`, `worker168p` | MiniCore · separate non-P and P/PA builds, external 16 MHz |
 | ATmega328P | `worker328p` | MiniCore and Arduino Uno, external 16 MHz |
 
@@ -112,6 +112,7 @@ pio run -e wemos_d1_mini
 pio run -e esp32_devkit_v1
 pio run -e nodemcu_v2 -t upload --upload-port COM5
 pio run -e worker
+pio run -e worker_atmega8_8
 pio run -e worker168
 pio run -e worker168p
 pio run -e worker328p
@@ -119,17 +120,19 @@ pio run -e worker328p
 
 For AVR targets, select the environment for the MCU fitted to the PCB. With the supplied USBasp configuration, append `-t upload` to its build command to program the chip.
 
-The root [configuration](platformio.ini) imports the shared ESP8266 and ESP32 environment definitions and the three AVR configurations. A [small entry point](platformio/main.cpp) selects the Arduino sketch. Each folder can also be opened separately in PlatformIO. Output paths are relative to the directory from which you build.
+The root [configuration](platformio.ini) imports the shared ESP8266 and ESP32 environment definitions and the three AVR configurations. The ATmega8 supplies its own entry point in [worker_twi.S](Worker_firmware/ATmega8_Worker_firmware/worker_twi.S). The other root profiles use [platformio/main.cpp](platformio/main.cpp). Each folder can also be opened separately in PlatformIO. Output paths are relative to the directory from which you build.
 
 | Environment | Main setting | Image |
 | --- | --- | --- |
 | `wemos_d1_mini` (reference) | 4 MB flash with 1 MB LittleFS | `.pio/build/wemos_d1_mini/firmware.bin` |
-| `worker` | ATmega8 at 16 MHz, USBasp | `.pio/build/worker/firmware.hex` |
+| `worker` | ATmega8 at 16 MHz, USBasp (CI alias) | `.pio/build/worker/firmware.hex` |
+| `worker_atmega8_16` | ATmega8 at 16 MHz external, USBasp | `.pio/build/worker_atmega8_16/firmware.hex` |
+| `worker_atmega8_8` | ATmega8 at 8 MHz internal, USBasp | `.pio/build/worker_atmega8_8/firmware.hex` |
 | `worker168` | ATmega168 at 16 MHz, USBasp | `.pio/build/worker168/firmware.hex` |
 | `worker168p` | ATmega168P / PA at 16 MHz, USBasp | `.pio/build/worker168p/firmware.hex` |
 | `worker328p` | ATmega328P at 16 MHz, USBasp | `.pio/build/worker328p/firmware.hex` |
 
-For a different worker clock, edit the build settings for the [ATmega8](Worker_firmware/ATmega8_Worker_firmware/platformio.ini), [ATmega168](Worker_firmware/ATmega168_Worker_firmware/platformio.ini) or [ATmega328P](Worker_firmware/ATmega328P_Worker_firmware/boards.ini). Review the [addressing procedure](Worker_firmware/ATmega8_Worker_firmware/README.md#worker-addresses) before programming multiple chips.
+For the [ATmega8](Worker_firmware/ATmega8_Worker_firmware/README.md#platformio), select the profile matching the oscillator and fuses. The `worker` alias and `worker_atmega8_16` use the same settings. For other clock frequencies, check the build settings for the [ATmega168](Worker_firmware/ATmega168_Worker_firmware/platformio.ini) or [ATmega328P](Worker_firmware/ATmega328P_Worker_firmware/boards.ini). Review the [addressing procedure](Worker_firmware/ATmega8_Worker_firmware/README.md#worker-addresses) before programming multiple chips.
 
 ## Verify operation
 
