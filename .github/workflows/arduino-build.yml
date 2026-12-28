@@ -69,6 +69,30 @@ jobs:
             core: 'arduino:avr@1.8.6'
             fqbn: 'arduino:avr:uno'
             sketch: Worker_firmware/ATmega328P_Worker_firmware
+          - target: 'ATtiny25 16 MHz'
+            core: 'ATTinyCore:avr@1.5.2'
+            fqbn: 'ATTinyCore:avr:attinyx5:chip=25,clock=16pll,LTO=enable'
+            sketch: Worker_firmware/ATtiny25-45-85_Worker_firmware
+          - target: 'ATtiny25 16.5 MHz'
+            core: 'ATTinyCore:avr@1.5.2'
+            fqbn: 'ATTinyCore:avr:attinyx5:chip=25,clock=165pll,LTO=enable'
+            sketch: Worker_firmware/ATtiny25-45-85_Worker_firmware
+          - target: 'ATtiny45 16 MHz'
+            core: 'ATTinyCore:avr@1.5.2'
+            fqbn: 'ATTinyCore:avr:attinyx5:chip=45,clock=16pll,LTO=enable'
+            sketch: Worker_firmware/ATtiny25-45-85_Worker_firmware
+          - target: 'ATtiny45 16.5 MHz'
+            core: 'ATTinyCore:avr@1.5.2'
+            fqbn: 'ATTinyCore:avr:attinyx5:chip=45,clock=165pll,LTO=enable'
+            sketch: Worker_firmware/ATtiny25-45-85_Worker_firmware
+          - target: 'ATtiny85 16 MHz'
+            core: 'ATTinyCore:avr@1.5.2'
+            fqbn: 'ATTinyCore:avr:attinyx5:chip=85,clock=16pll,LTO=enable'
+            sketch: Worker_firmware/ATtiny25-45-85_Worker_firmware
+          - target: 'ATtiny85 16.5 MHz'
+            core: 'ATTinyCore:avr@1.5.2'
+            fqbn: 'ATTinyCore:avr:attinyx5:chip=85,clock=165pll,LTO=enable'
+            sketch: Worker_firmware/ATtiny25-45-85_Worker_firmware
     steps:
       - uses: actions/checkout@v7
       - uses: arduino/setup-arduino-cli@v2
@@ -94,7 +118,14 @@ jobs:
           args=()
           if [[ -n "$index" ]]; then args+=(--additional-urls "$index"); fi
           arduino-cli core update-index "${args[@]}"
-          arduino-cli core install "$CORE" "${args[@]}"
+          if [[ "$CORE" == ATTinyCore:* ]]; then
+            # Use the Arduino AVR toolchain and install the tagged core in the sketchbook.
+            arduino-cli core install arduino:avr@1.8.6
+            mkdir -p "$HOME/Arduino/hardware"
+            git clone --depth 1 --branch "${CORE##*@}" https://github.com/SpenceKonde/ATTinyCore.git "$HOME/Arduino/hardware/ATTinyCore"
+          else
+            arduino-cli core install "$CORE" "${args[@]}"
+          fi
           if [[ "$CORE" == esp8266:* ]]; then
             arduino-cli lib install 'ArduinoJson@7.4.3'
           fi

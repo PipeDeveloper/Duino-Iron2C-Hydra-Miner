@@ -36,7 +36,24 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        environment: [wemos_d1_mini, wemos_d1_r2, nodemcu_v1, nodemcu_v2, esp12e, esp12f, generic_esp8266_4mb, worker, worker168, worker168p, worker328p]
+        environment:
+          - wemos_d1_mini
+          - wemos_d1_r2
+          - nodemcu_v1
+          - nodemcu_v2
+          - esp12e
+          - esp12f
+          - generic_esp8266_4mb
+          - worker
+          - worker168
+          - worker168p
+          - worker328p
+          - worker_attiny25_16
+          - worker_attiny25_16m5
+          - worker_attiny45_16
+          - worker_attiny45_16m5
+          - worker_attiny85_16
+          - worker_attiny85_16m5
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v5
@@ -49,6 +66,7 @@ jobs:
             ~/.platformio/packages
             ~/.platformio/platforms
             .pio/libdeps
+            Worker_firmware/ATtiny25-45-85_Worker_firmware/.pio/libdeps
           key: pio-v1-${{ runner.os }}-${{ matrix.environment }}-${{ hashFiles('**/*.ini') }}
       - name: Install PlatformIO
         run: python -m pip install platformio==6.1.19
@@ -57,7 +75,11 @@ jobs:
         env:
           TARGET: ${{ matrix.environment }}
         run: |
-          pio run --environment "$TARGET" | tee "$RUNNER_TEMP/build.log"
+          project_dir=.
+          if [[ "$TARGET" == worker_attiny* ]]; then
+            project_dir=Worker_firmware/ATtiny25-45-85_Worker_firmware
+          fi
+          pio run --project-dir "$project_dir" --environment "$TARGET" | tee "$RUNNER_TEMP/build.log"
           {
             echo "### $TARGET"
             echo '```text'
