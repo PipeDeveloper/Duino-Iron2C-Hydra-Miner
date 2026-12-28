@@ -98,7 +98,7 @@ pio run -e worker_attiny85_16
 pio run -e worker_attiny85_16 -t upload
 ~~~
 
-Choose an environment ending in `_16` for 16 MHz or `_16m5` for 16.5 MHz. Each environment sets `F_CPU`. Configure the physical clock and fuses separately.
+Choose an environment ending in `_16` for 16 MHz or `_16m5` for 16.5 MHz. Both settings use the ATTinyCore PLL profile (`board_build.clock_source = 6`). The build sets `F_CPU`. It does not program fuses or calibrate the oscillator. This worker uses its own startup code, so verify the actual clock separately, especially at 16.5 MHz.
 
 GitHub Actions builds all six profiles with PlatformIO and Arduino CLI (ATTinyCore 1.5.2). Arduino CLI uses `clock=16pll` or `clock=165pll` and `LTO=enable`. These checks compile and link the firmware without programming hardware.
 
