@@ -60,7 +60,7 @@ Wait for each command to finish. The address should change from `0x30` to `0x10`
 1. In Arduino IDE 2, add the [MiniCore package index](https://mcudude.github.io/MiniCore/package_MCUdude_MiniCore_index.json) in **Preferences → Additional Boards Manager URLs**, then install **MiniCore 3.1.3** in **Boards Manager**.
 2. Select **MiniCore → ATmega8** for both `ATmega8` and `ATmega8A` chip markings.
 3. Select the physical clock (**External 16 MHz** or **Internal 8 MHz**), **LTO enabled** and **EEPROM retained**. Choose **Yes (UART0)** for an existing compatible serial bootloader or **No bootloader** for ISP.
-4. Click **Verify** and check the actual sketch size against **7,808 B** for UART0 or **8,192 B** for ISP. The [recorded UART0 build](#performance) left only 44 bytes free. If the sketch exceeds 7,808 B, use the ISP configuration and program the matching fuses before uploading.
+4. Click **Verify** and check the sketch size against the [UART0 flash limit](#performance) for your bootloader (**7,680 B** on the tested board) or **8,192 B** for ISP without a bootloader.
 5. For serial upload, select the port and click **Upload**. For ISP, select your programmer and use **Sketch → Upload Using Programmer**.
 
 For a new chip or an intentional fuse change, **Tools → Burn Bootloader** applies the selected MiniCore fuse settings through ISP, including when **No bootloader** is selected. A chip erase can clear the saved address depending on the existing EESAVE fuse. Verify the slot after programming.
@@ -127,9 +127,14 @@ The build sets `F_CPU`. Configure the oscillator and fuses separately. Both proj
 | 1.2.0 | 8 MHz internal | 4,839.2 | 0.6055 s | **1,653.2** | 1,653.2 |
 | 1.1.0 reference | 16 MHz external | — | 1.152152 s | **868.8** | — |
 
-**Arduino IDE build after the corrections.** The UART0 build used **7,764 of 7,808 B** of program flash (99%) and **400 of 1,024 B** of global SRAM (39%). This leaves **44 B** for program growth and **624 B** for the stack, local variables and interrupt handlers. Verify the size again if you change the toolchain or build settings.
+**Memory use with `WORKER_SLOT 0`**
 
-This build report covers memory use. The hardware rate and the simulation results above were recorded before the timing and I²C changes.
+| Clock | Source | Program flash | Global SRAM | SRAM left | Flash left below `0x1E00` |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 16 MHz external | Arduino IDE | 7,652 / 7,808 B (98%) | 425 / 1,024 B (41%) | 599 B | 28 B |
+| 8 MHz internal | Static estimate | ~7,652 B | 425 / 1,024 B | 599 B | ~28 B |
+
+Arduino IDE reports a 7,808 B sketch limit. The 512 B bootloader on the tested ATmega8 starts at `0x1E00`, leaving 7,680 B for the application. The SRAM figures exclude stack use.
 
 [Compare all workers](../README.md#program-flash-and-hashrate) · [Measure H/s on hardware](../README.md#measuring-hs-on-a-physical-worker)
 

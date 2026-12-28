@@ -14,7 +14,7 @@ Select the sketch for the MCU fitted to the PCB. The ATmega workers listed here 
 
 ### ATmega8 hardware measurement
 
-[ATmega8 1.2.0](ATmega8_Worker_firmware/README.md#performance) recorded **3,349.1–3,350.3 H/s** before the I²C and timing corrections. The subsequent Arduino IDE build used **7,764 / 7,808 B** of program flash with UART0 and **400 / 1,024 B** of global SRAM. The [worker guide](ATmega8_Worker_firmware/README.md#performance) lists simulations for both clock profiles separately.
+[ATmega8 1.2.0](ATmega8_Worker_firmware/README.md#performance) recorded **3,349.1–3,350.3 H/s** before the I²C and timing corrections. The 16 MHz UART0 build with `WORKER_SLOT 0` used **7,652 / 7,808 B** of program flash in Arduino IDE and **425 / 1,024 B** of global SRAM. The 512 B bootloader leaves 28 B free for the application to grow. The [worker guide](ATmega8_Worker_firmware/README.md#performance) lists simulations for both clock profiles separately.
 
 ### ATmega328P hardware measurement
 

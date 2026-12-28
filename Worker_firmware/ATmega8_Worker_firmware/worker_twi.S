@@ -1,7 +1,7 @@
 /* Ultra-compact avr4 Hardware-TWI Hydra I2C v1 worker runtime for ATmega8 / ATmega8A.
  *
  * Implements the full Hydra I2C v1 slave runtime directly on ATmega8 hardware registers:
- *   - Hardware TWI slave ISR (`TWI_vect`) streaming `Begin/Tail/Start` into `ducoW[0..63]`
+ *   - Hardware TWI slave ISR (`TWI_vect`) checking each frame in a 28-byte RX buffer
  *     and serving 19-byte status packets or 13-byte `GET_DEVICE_INFO` responses.
  *   - `Timer0` (`TCCR0 = clk/64`, `TIMER0_OVF_vect`) 32-bit tick counter for `computeUs`,
  *     `idleMs`, SCL recovery on A5 after 100 ms and the status LED on D13 by default.
@@ -69,7 +69,7 @@
 
 #define TICKS_PER_MS (FCPU_HZ / 64000)
 
-/* 38-byte `.Lws` runtime block in ATmega8's 1,024-byte SRAM:
+/* 63-byte `.Lws` runtime block in ATmega8's 1,024-byte SRAM:
  *   Bytes 0..17 map 1:1 to Hydra wire status pkt[0..17].
  *   Byte 18 (`workerState`) is exported globally for mid-hash preemption in SHA-1. */
 #define WS_MAGIC      0   /* 0xD8 */
@@ -86,18 +86,20 @@
 #define WS_FLAGS      20  /* uint8_t */
 #define WS_IO_IDX     21  /* uint8_t */
 #define WS_IO_CRC     22  /* uint8_t */
-#define WS_RX_CMD     23  /* uint8_t */
-#define WS_RX_B1      24  /* uint8_t */
-#define WS_STREAM_PTR 25  /* uint8_t */
-#define WS_OVF0       26  /* uint8_t */
-#define WS_OVF1       27  /* uint8_t */
-#define WS_OVF2       28  /* uint8_t */
-#define WS_LED_STEPS  29  /* uint8_t */
-#define WS_LED_CHG8   30  /* uint8_t */
-#define WS_LAST_CLK8  31  /* uint8_t */
-#define WS_JOB_LIMIT  32  /* uint16_t (32..33) */
-#define WS_STAMP      34  /* uint32_t (34..37), start or end timestamp */
-#define WS_TOTAL_LEN  38
+#define WS_OVF0       23
+#define WS_OVF1       24
+#define WS_OVF2       25
+#define WS_LED_STEPS  26
+#define WS_LED_CHG8   27
+#define WS_LAST_CLK8  28
+#define WS_JOB_LIMIT  29  /* uint16_t (29..30) */
+#define WS_STAMP      31  /* uint32_t (31..34), start or end timestamp */
+#define WS_RX_CMD     35  /* First byte of the RX frame */
+#define WS_RX_B1      36
+#define WS_RX_B2      37
+#define WS_RX_DATA    38
+#define RX_CAPACITY   28  /* Largest command, including CRC */
+#define WS_TOTAL_LEN  (WS_RX_CMD + RX_CAPACITY)
 
 .section .bss.workerTwi,"aw",@nobits
 .global workerState
@@ -119,8 +121,6 @@ workerState:
     .byte FW_MAJOR, FW_MINOR, FW_PATCH
     .byte 1, 1
 
-.Lcmd_len:
-    .byte 28, 24, 24, 3, 2
     .balign 2
 
 /* --------------------------------------------------------------------------
@@ -143,7 +143,9 @@ TIMER0_OVF_vect:
     brne 2f
     cpi  r30, lo8(.Lws + WS_OVF2 + 1)
     brne 1b
-2:  pop  r31
+2:
+.Lrestore_isr:
+    pop  r31
     pop  r30
     pop  r24
     out  _SFR_IO_ADDR(SREG), r24
@@ -152,21 +154,22 @@ TIMER0_OVF_vect:
 .size TIMER0_OVF_vect, .-TIMER0_OVF_vect
 
 /* --------------------------------------------------------------------------
- * TWI_vect: zero-buffer hardware TWI slave state machine
+ * TWI_vect: validate each write on STOP or repeated START
  * -------------------------------------------------------------------------- */
 .global TWI_vect
 .type TWI_vect,@function
 TWI_vect:
-    push r1
-    in   r1, _SFR_IO_ADDR(SREG)
+    /* Keep the first four saves in the same order as TIMER0_OVF_vect. */
+    push r24
+    in   r24, _SFR_IO_ADDR(SREG)
+    push r24
+    push r30
+    push r31
     push r1
     clr  r1
     push r22
     push r23
-    push r24
     push r25
-    push r30
-    push r31
 
     ldi  r30, lo8(.Lws)
     ldi  r31, hi8(.Lws)
@@ -183,12 +186,12 @@ TWI_vect:
 1:  cpi  r22, TW_ST_DATA_ACK
     breq .Ltwi_st_data
     cpi  r22, TW_SR_SLA_ACK
-    breq .Ltwi_sr_sla
+    breq .Ltwi_sla
     cpi  r22, TW_SR_STOP
     brne 2f
     rjmp .Ltwi_sr_stop
 2:  cpi  r22, TW_ST_SLA_ACK
-    breq .Ltwi_st_sla
+    breq .Ltwi_sla
     cpi  r22, TW_ST_DATA_NACK
     breq .Ltwi_st_nack
     cpi  r22, TW_BUS_ERR
@@ -200,26 +203,19 @@ TWI_vect:
     ldi  r24, TWCR_RECOVER
     rjmp .Ltwi_out_exit
 
-.Ltwi_sr_sla:
-    andi r24, ~(1 << FLG_INFO_PEND_BIT)
-    std  Z + WS_FLAGS, r24
+/* A new address phase always restarts the byte index and CRC. */
+.Ltwi_sla:
     std  Z + WS_IO_IDX, r1
     std  Z + WS_IO_CRC, r1
     std  Z + WS_RX_CMD, r1
-    rjmp .Ltwi_ack_exit
-
-.Ltwi_st_sla:
-    std  Z + WS_IO_IDX, r1
-    std  Z + WS_IO_CRC, r1
-    sbrs r24, FLG_INFO_PEND_BIT
-    rjmp 1f
+    bst  r24, FLG_INFO_PEND_BIT
+    bld  r24, FLG_TX_INFO_BIT
     andi r24, ~(1 << FLG_INFO_PEND_BIT)
-    ori  r24, (1 << FLG_TX_INFO_BIT)
-    rjmp 2f
-1:  andi r24, ~(1 << FLG_TX_INFO_BIT)
+    std  Z + WS_FLAGS, r24
+    cpi  r22, TW_SR_SLA_ACK
+    breq .Ltwi_ack_exit
     ldd  r25, Z + WS_STATE
     std  Z + WS_TX_STATE, r25
-2:  std  Z + WS_FLAGS, r24
 
 .Ltwi_st_data:
     ldi  r23, 18
@@ -251,10 +247,7 @@ TWI_vect:
 .Ltx_restore_z:
     ldi  r30, lo8(.Lws)
     ldi  r31, hi8(.Lws)
-    mov  r24, r22
-    mov  r25, r23
     rcall .Lcrc_byte
-    std  Z + WS_IO_CRC, r24
     mov  r22, r23
     rjmp .Ltx_put
 
@@ -289,137 +282,50 @@ TWI_vect:
     ldi  r24, TWCR_ACK
 .Ltwi_out_exit:
     out  _SFR_IO_ADDR(TWCR), r24
-    pop  r31
-    pop  r30
     pop  r25
-    pop  r24
     pop  r23
     pop  r22
     pop  r1
-    out  _SFR_IO_ADDR(SREG), r1
-    pop  r1
-    reti
+    rjmp .Lrestore_isr
 
 .Ltwi_sr_data:
-    in   r25, _SFR_IO_ADDR(TWDR)
-    mov  r23, r25
-    ldd  r24, Z + WS_IO_CRC
+    in   r23, _SFR_IO_ADDR(TWDR)
     rcall .Lcrc_byte
-    std  Z + WS_IO_CRC, r24
-
     ldd  r22, Z + WS_IO_IDX
-    cpi  r22, 30
-    brsh 1f
-    mov  r24, r22
+    cpi  r22, RX_CAPACITY
+    brlo 1f
+    /* Saturate on overrun. No valid command has opcode zero. */
+    std  Z + WS_RX_CMD, r1
+    rjmp .Ltwi_ack_exit
+1:  mov  r24, r22
     inc  r24
     std  Z + WS_IO_IDX, r24
-1:  tst  r22
-    brne 2f
-    std  Z + WS_RX_CMD, r23
-    rjmp .Ltwi_ack_exit
-2:  cpi  r22, 1
-    brne .Lrx_idx_ge2
-    std  Z + WS_RX_B1, r23
-    rjmp .Ltwi_ack_exit
-
-.Lrx_idx_ge2:
-    cpi  r22, 2
-    brne .Lrx_stream_data
-
-    ldi  r22, 0x80
-    ldd  r24, Z + WS_RX_CMD
-    cpi  r24, CMD_SETADDR
-    breq .Lrx_exit
-    ldd  r25, Z + WS_ADDR
-    cpi  r25, 0x30
-    breq .Lrx_set_ptr
-    ldd  r25, Z + WS_RX_B1
-    cpi  r24, CMD_BEGIN
-    brne .Lrx_verify_id
-    /* Reject a zero ID before touching an active job or a pending result. */
-    mov  r24, r25
-    or   r24, r23
-    breq .Lrx_set_ptr
-    std  Z + WS_JOB_ID + 0, r25
-    std  Z + WS_JOB_ID + 1, r23
-    ldi  r25, ST_LOADING
-    std  Z + WS_STATE, r25
-    clr  r22
-    rjmp .Lrx_set_ptr
-
-.Lrx_verify_id:
-    ldd  r24, Z + WS_STATE
-    cpi  r24, ST_LOADING
-    brne .Lrx_set_ptr
-    ldd  r24, Z + WS_JOB_ID + 0
-    cp   r25, r24
-    brne .Lrx_set_ptr
-    ldd  r24, Z + WS_JOB_ID + 1
-    cp   r23, r24
-    brne .Lrx_set_ptr
-    ldd  r24, Z + WS_RX_CMD
-    ldi  r22, 24
-    cpi  r24, CMD_TAIL
-    breq .Lrx_set_ptr
-    ldi  r22, 44
-    cpi  r24, CMD_START
-    breq .Lrx_set_ptr
-    ldi  r22, 0x80
-.Lrx_set_ptr:
-    sbrc r22, 7
-    std  Z + WS_RX_CMD, r1
-    std  Z + WS_STREAM_PTR, r22
-    rjmp .Ltwi_ack_exit
-
-.Lrx_stream_data:
-    ldd  r24, Z + WS_STATE
-    cpi  r24, ST_LOADING
-    brne .Lrx_exit
-    ldd  r22, Z + WS_STREAM_PTR
-    cpi  r22, 64
-    brsh .Lrx_exit
-    mov  r24, r22
-    inc  r24
-    std  Z + WS_STREAM_PTR, r24
-    ldi  r30, lo8(ducoW)
-    ldi  r31, hi8(ducoW)
     add  r30, r22
     adc  r31, r1
-    st   Z, r23
-.Lrx_exit:
+    std  Z + WS_RX_CMD, r23
     rjmp .Ltwi_ack_exit
 
-/* TW_SR_STOP (0xA0): fires on STOP and Repeated-START after Slave Receiver */
+/* TW_SR_STOP (0xA0) covers STOP and repeated START after a write.
+ * Check the entire packet before touching the active job. */
 .Ltwi_sr_stop:
-    ldd  r22, Z + WS_RX_CMD
-    std  Z + WS_RX_CMD, r1
-    subi r22, 1
-    cpi  r22, 5
-    brsh .Lfin_abort
     ldd  r23, Z + WS_IO_CRC
     tst  r23
     brne .Lfin_abort
-
-    ldi  r30, lo8(.Lcmd_len)
-    ldi  r31, hi8(.Lcmd_len)
-    add  r30, r22
-    adc  r31, r1
-    lpm  r25, Z
-    ldi  r30, lo8(.Lws)
-    ldi  r31, hi8(.Lws)
+    ldd  r22, Z + WS_RX_CMD
     ldd  r23, Z + WS_IO_IDX
-    cp   r23, r25
-    brne .Lfin_abort
-
-    cpi  r22, CMD_GETINFO - 1
+    cpi  r22, CMD_GETINFO
     brne 1f
+    cpi  r23, 2
+    brne .Lfin_abort
     ori  r24, (1 << FLG_INFO_PEND_BIT)
     std  Z + WS_FLAGS, r24
     rjmp .Ltwi_ack_exit
 
-1:  cpi  r22, CMD_SETADDR - 1
-    brne 2f
-    ldd  r25, Z + WS_ADDR
+1:  ldd  r25, Z + WS_ADDR
+    cpi  r22, CMD_SETADDR
+    brne .Lrx_job
+    cpi  r23, 3
+    brne .Lfin_abort
     cpi  r25, 0x30
     brne .Lrx_exit
     ldd  r25, Z + WS_RX_B1
@@ -428,40 +334,92 @@ TWI_vect:
     std  Z + WS_NEXT_ADDR, r25
     rjmp .Ltwi_ack_exit
 
-2:  ldd  r25, Z + WS_STATE
-    cpi  r25, ST_LOADING
-    brne .Lrx_exit
-    tst  r22
-    brne 3f
-    lds  r22, ducoW + 2
-    lds  r23, ducoW + 3
-    or   r22, r23
-    brne .Lfin_abort
-    lds  r22, ducoW + 0
-    lds  r23, ducoW + 1
-    std  Z + WS_JOB_LIMIT + 0, r22
-    std  Z + WS_JOB_LIMIT + 1, r23
-    subi r22, lo8(65501)
-    sbci r23, hi8(65501)
-    brsh .Lfin_abort
-    andi r24, ~((1 << FLG_HAVE_TAIL_BIT) | (1 << FLG_DELIVERED_BIT))
-    std  Z + WS_FLAGS, r24
-    rjmp .Ltwi_ack_exit
-
-3:  cpi  r22, CMD_TAIL - 1
-    brne 4f
-    ori  r24, (1 << FLG_HAVE_TAIL_BIT)
-    std  Z + WS_FLAGS, r24
-    rjmp .Ltwi_ack_exit
-
-4:  sbrs r24, FLG_HAVE_TAIL_BIT
-    rjmp .Ltwi_ack_exit
-    ldi  r25, ST_READY
-    std  Z + WS_STATE, r25
-    rjmp .Ltwi_ack_exit
-
 .Lfin_abort:
     rcall .Lreset_rx
+.Lrx_exit:
+    rjmp .Ltwi_ack_exit
+
+.Lrx_job:
+    cpi  r25, 0x30
+    breq .Lrx_exit
+    cpi  r22, CMD_BEGIN
+    brne .Lrx_part
+    cpi  r23, 28
+    brne .Lfin_abort
+    ldd  r22, Z + WS_RX_DATA + 2
+    ldd  r23, Z + WS_RX_DATA + 3
+    or   r22, r23
+    brne .Lfin_abort
+    ldd  r22, Z + WS_RX_DATA + 0
+    ldd  r23, Z + WS_RX_DATA + 1
+    cpi  r22, lo8(65501)
+    ldi  r25, hi8(65501)
+    cpc  r23, r25
+    brsh .Lfin_abort
+    ldd  r25, Z + WS_RX_B1
+    /* Do not change the ID on a zero-ID BEGIN. */
+    ldd  r24, Z + WS_RX_B2
+    or   r24, r25
+    breq .Lfin_abort
+    std  Z + WS_JOB_LIMIT + 0, r22
+    std  Z + WS_JOB_LIMIT + 1, r23
+    std  Z + WS_JOB_ID + 0, r25
+    ldd  r25, Z + WS_RX_B2
+    std  Z + WS_JOB_ID + 1, r25
+    ldi  r25, ST_LOADING
+    std  Z + WS_STATE, r25
+    ldd  r24, Z + WS_FLAGS
+    andi r24, ~((1 << FLG_HAVE_TAIL_BIT) | (1 << FLG_DELIVERED_BIT))
+    ldi  r22, 4
+    ldi  r25, WS_RX_DATA + 4
+    rjmp .Lrx_copy
+
+.Lrx_part:
+    cpi  r23, 24
+    brne .Lfin_abort
+    ldd  r25, Z + WS_STATE
+    cpi  r25, ST_LOADING
+    brne .Lrx_exit
+    ldd  r23, Z + WS_RX_B1
+    ldd  r25, Z + WS_JOB_ID + 0
+    cp   r23, r25
+    ldd  r23, Z + WS_RX_B2
+    ldd  r25, Z + WS_JOB_ID + 1
+    cpc  r23, r25
+    brne .Lfin_abort
+    ldi  r25, WS_RX_DATA
+    cpi  r22, CMD_TAIL
+    brne 1f
+    ori  r24, (1 << FLG_HAVE_TAIL_BIT)
+    ldi  r22, 24
+    rjmp .Lrx_copy
+1:  cpi  r22, CMD_START
+    brne .Lfin_abort
+    sbrs r24, FLG_HAVE_TAIL_BIT
+    rjmp .Lrx_exit
+    ldi  r23, ST_READY
+    std  Z + WS_STATE, r23
+    ldi  r22, 44
+
+/* Each job frame has 20 payload bytes after its header. The foreground
+ * cannot observe the new state until this bounded copy has completed. */
+.Lrx_copy:
+    std  Z + WS_FLAGS, r24
+    push r26
+    push r27
+    ldi  r26, lo8(ducoW)
+    ldi  r27, hi8(ducoW)
+    add  r26, r22
+    adc  r27, r1
+    add  r30, r25
+    adc  r31, r1
+    ldi  r24, 20
+1:  ld   r23, Z+
+    st   X+, r23
+    dec  r24
+    brne 1b
+    pop  r27
+    pop  r26
     rjmp .Ltwi_ack_exit
 .size TWI_vect, .-TWI_vect
 
@@ -474,7 +432,6 @@ TWI_vect:
     std  Z + WS_IO_IDX, r1
     std  Z + WS_IO_CRC, r1
     std  Z + WS_RX_CMD, r1
-    std  Z + WS_STREAM_PTR, r1
     ldd  r24, Z + WS_FLAGS
     andi r24, ~((1 << FLG_INFO_PEND_BIT) | (1 << FLG_HAVE_TAIL_BIT) | (1 << FLG_TX_INFO_BIT))
     std  Z + WS_FLAGS, r24
@@ -494,8 +451,10 @@ TWI_vect:
     out  _SFR_IO_ADDR(TWCR), r24
     ret
 
+/* Update the shared RX/TX CRC and preserve the byte in r23. */
 .Lcrc_byte:
-    eor  r24, r25
+    ldd  r24, Z + WS_IO_CRC
+    eor  r24, r23
     ldi  r22, 8
 1:  lsl  r24
     brcc 2f
@@ -503,6 +462,7 @@ TWI_vect:
     eor  r24, r25
 2:  dec  r22
     brne 1b
+    std  Z + WS_IO_CRC, r24
     ret
 
 /* Carry = 1 iff r25 in 0x10..0x34 and r25 != 0x30 (preserves r25) */
@@ -547,18 +507,15 @@ TWI_vect:
 .Lread_ticks32:
     cli
     in   r22, _SFR_IO_ADDR(TCNT0)
-    in   r23, _SFR_IO_ADDR(TIFR)
-    sbrc r23, TOV0
-    rjmp .Ltick_retry
     ldd  r23, Z + WS_OVF0
     ldd  r24, Z + WS_OVF1
     ldd  r25, Z + WS_OVF2
+    in   r0, _SFR_IO_ADDR(TIFR)
     sei
-    ret
-.Ltick_retry:
-    /* Let the pending overflow ISR update the high bytes before resampling. */
-    sei
+    /* A pending overflow invalidates the sample. Let its ISR run first. */
+    sbrc r0, TOV0
     rjmp .Lread_ticks32
+    ret
 
 /* r22..r25 = sampled ticks minus the last timestamp, modulo 2^32.
  * Keep raw Timer0 samples out of the status packet. */
@@ -698,11 +655,9 @@ serviceWorker:
     /* 1. Reset TWI if SCL (A5) stays low for about 100 ms without bus progress. */
     cli
     ldd  r19, Z + WS_OVF0
-    sbis _SFR_IO_ADDR(PINC), TWI_SCL_BIT
+    sbic _SFR_IO_ADDR(PINC), TWI_SCL_BIT
     rjmp 1f
-    std  Z + WS_LAST_CLK8, r19
-    rjmp 2f
-1:  ldd  r24, Z + WS_LAST_CLK8
+    ldd  r24, Z + WS_LAST_CLK8
     mov  r25, r19
     sub  r25, r24
     cpi  r25, TICKS_100MS
@@ -710,7 +665,7 @@ serviceWorker:
     out  _SFR_IO_ADDR(TWCR), r1
     rcall .Lreset_rx
     rcall .Lenable_twi
-    std  Z + WS_LAST_CLK8, r19
+1:  std  Z + WS_LAST_CLK8, r19
 2:  sei
 
     /* 2. Non-blocking LED blink (100 ms ON / 150 ms OFF) */
@@ -876,12 +831,8 @@ serviceWorker:
 .global main
 .type main,@function
 main:
-    clr  r1
-    out  _SFR_IO_ADDR(SREG), r1
-    ldi  r24, lo8(RAMEND)
-    out  _SFR_IO_ADDR(SPL), r24
-    ldi  r24, hi8(RAMEND)
-    out  _SFR_IO_ADDR(SPH), r24
+    /* Both supported build systems link the AVR startup code, which sets
+     * the stack pointer and clears r1 before calling main. */
     rcall initWorker
 1:  rcall serviceWorker
     rjmp 1b
