@@ -53,13 +53,21 @@ jobs:
             core: 'MiniCore:avr@3.1.3'
             fqbn: 'MiniCore:avr:8:clock=8MHz_internal,bootloader=no_bootloader,eeprom=keep,LTO=Os_flto'
             sketch: Worker_firmware/ATmega8_Worker_firmware
-          - target: 'ATmega168'
+          - target: 'ATmega168 / 168A 16 MHz UART0'
             core: 'MiniCore:avr@3.1.3'
-            fqbn: 'MiniCore:avr:168:variant=modelNonP,clock=16MHz_external,bootloader=uart0,LTO=Os_flto'
+            fqbn: 'MiniCore:avr:168:variant=modelNonP,clock=16MHz_external,bootloader=uart0,eeprom=keep,LTO=Os_flto'
             sketch: Worker_firmware/ATmega168_Worker_firmware
-          - target: 'ATmega168P and PA'
+          - target: 'ATmega168P / 168PA 16 MHz UART0'
             core: 'MiniCore:avr@3.1.3'
-            fqbn: 'MiniCore:avr:168:variant=modelP,clock=16MHz_external,bootloader=uart0,LTO=Os_flto'
+            fqbn: 'MiniCore:avr:168:variant=modelP,clock=16MHz_external,bootloader=uart0,eeprom=keep,LTO=Os_flto'
+            sketch: Worker_firmware/ATmega168_Worker_firmware
+          - target: 'ATmega168 / 168A 8 MHz ISP'
+            core: 'MiniCore:avr@3.1.3'
+            fqbn: 'MiniCore:avr:168:variant=modelNonP,clock=8MHz_internal,bootloader=no_bootloader,eeprom=keep,LTO=Os_flto'
+            sketch: Worker_firmware/ATmega168_Worker_firmware
+          - target: 'ATmega168P / 168PA 8 MHz ISP'
+            core: 'MiniCore:avr@3.1.3'
+            fqbn: 'MiniCore:avr:168:variant=modelP,clock=8MHz_internal,bootloader=no_bootloader,eeprom=keep,LTO=Os_flto'
             sketch: Worker_firmware/ATmega168_Worker_firmware
           - target: 'ATmega328P MiniCore'
             core: 'MiniCore:avr@3.1.3'

@@ -1,14 +1,9 @@
 #pragma once
+#include "Config.h"
+
+#ifndef __ASSEMBLER__
 #include <stdint.h>
-
-// Reused until the next job. Input prefix is exactly 40 ASCII bytes.
-struct DucoHashJob {
-  uint32_t scheduleSeeds[10]; // Invariant terms for W16..W25.
-  uint32_t afterPrefix[5];
-  uint32_t target[5];
-  uint32_t requiredA76;
-};
-
-void prepareHash(DucoHashJob &job, const char *prefix, const uint8_t *target);
-// digits holds the decimal candidate (1..5 characters over the protocol range).
-bool matchesNonce(const DucoHashJob &job, const char *digits, uint8_t length);
+extern "C" uint32_t ducoW[80];
+// The assembly entry points use private register conventions and are
+// called only by worker_twi.S. They are not AVR-GCC C/C++ functions.
+#endif

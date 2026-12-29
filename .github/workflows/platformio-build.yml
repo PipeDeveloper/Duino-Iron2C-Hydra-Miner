@@ -48,6 +48,8 @@ jobs:
           - worker_atmega8_8
           - worker168
           - worker168p
+          - worker168_8
+          - worker168p_8
           - worker328p
           - worker_attiny25_16
           - worker_attiny25_16m5

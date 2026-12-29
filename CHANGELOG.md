@@ -1,5 +1,14 @@
 # Changelog
 
+## ATmega168 / 168A / 168P / 168PA worker 1.2.0
+
+- Commit a new job only after a matching, CRC-checked `BEGIN`, `TAIL` and `START`. Latch each status reply for the entire read.
+- Enable the nominal four-second watchdog by default and explicitly disable it on startup when `WDT_EN` is zero and the fuse permits it.
+- Keep assembly-only entry points private. Document the four build profiles, linked memory use, stack estimate and I²C level shifting in the worker guide.
+- Discard incomplete transfers after invalid frames, bus errors, stalled SCL or a missing continuation. Preserve running jobs and completed results on invalid input.
+- Convert elapsed Timer1 ticks to whole milliseconds in the full 32-bit idle field at both clock rates.
+- Share four PlatformIO profiles between the standalone and root projects. Cover both variants at 8 and 16 MHz in the Arduino CLI and PlatformIO matrices.
+
 ## ATmega8 / ATmega8A worker 1.2.0
 
 - Replaced the C++ worker with the ATmega8 assembly implementation. Hydra I²C v1 and the EEPROM slot map remain unchanged.

@@ -5,7 +5,7 @@ Select the sketch for the MCU fitted to the PCB. The ATmega workers listed here 
 | Worker and build guide | Firmware | Arduino IDE selection (MiniCore) | PlatformIO environment |
 | --- | --- | --- | --- |
 | [ATmega8 / 8A](ATmega8_Worker_firmware/README.md) | 1.2.0 | ATmega8 | `worker_atmega8_16` (alias `worker`) / `worker_atmega8_8` |
-| [ATmega168 family](ATmega168_Worker_firmware/README.md) | 1.1.0 | ATmega168 → 168 / 168A for ATmega168, 168P / 168PA for P or PA | `worker168` / `worker168p` |
+| [ATmega168 family](ATmega168_Worker_firmware/README.md) | 1.2.0 | ATmega168 → 168 / 168A or 168P / 168PA | `worker168` / `worker168p` (16 MHz), `worker168_8` / `worker168p_8` (8 MHz) |
 | [ATmega328P](ATmega328P_Worker_firmware/README.md) | 1.3.0 | ATmega328 → 328P / 328PA, or Arduino AVR Boards → Arduino Uno for a factory Uno R3 | `worker328p` |
 
 ## Program flash and hashrate
@@ -19,6 +19,15 @@ Select the sketch for the MCU fitted to the PCB. The ATmega workers listed here 
 ### ATmega328P hardware measurement
 
 [ATmega328P 1.3.0](ATmega328P_Worker_firmware/README.md#performance) recorded **3,860 H/s**. Arduino IDE reported **29,330 / 30,720 B** of program flash (95%) and **686 / 2,048 B** of global SRAM (33%).
+
+### ATmega168 family 1.2.0
+
+Both variants compiled with Arduino CLI and PlatformIO at both clocks. [The worker guide](ATmega168_Worker_firmware/README.md#performance) separates the compiled sizes from the earlier v3 simulation. Physical measurements are pending.
+
+| Clock | Program flash | Static SRAM | SRAM before stack | Earlier v3 simulation, nonce 1000 |
+| --- | ---: | ---: | ---: | ---: |
+| 16 MHz external | 14,782 B | 648 B | 376 B | 4,011.7 H/s |
+| 8 MHz internal | 14,782 B | 648 B | 376 B | 1,997.6 H/s |
 
 ### ATmega8 and ATmega168P simulation results for version 1.1.0
 
@@ -50,7 +59,7 @@ Each worker guide provides the board identifier, clock options, compile command 
 
 ## PlatformIO
 
-Open the **repository root** or one **individual sketch directory**. This overview directory groups the sketches. In VS Code select **PlatformIO → Project Tasks → target environment → General → Build**. Run **Upload** with the target connected. The ATmega profiles use USBasp. Choose `worker_atmega8_8` for the ATmega8 internal 8 MHz oscillator. The other profiles listed here use 16 MHz. Check the clock against the actual AVR before uploading.
+Open the **repository root** or one **individual sketch directory**. This overview directory groups the sketches. In VS Code select **PlatformIO → Project Tasks → target environment → General → Build**. Run **Upload** with the target connected. The ATmega profiles use USBasp. Choose `worker_atmega8_8` for the ATmega8 internal 8 MHz oscillator. Use `worker168_8` for the ATmega168 / 168A or `worker168p_8` for the ATmega168P / 168PA at 8 MHz. The remaining profiles use 16 MHz. Check the clock against the actual AVR before uploading.
 
 For example, from the repository root, compile and upload an ATmega168P/PA with:
 
