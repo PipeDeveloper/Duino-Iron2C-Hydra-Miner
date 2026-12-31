@@ -1,5 +1,13 @@
 # Changelog
 
+## ATmega328 family worker 1.3.1
+
+- Update the ATmega328 worker and document its private assembly interface and timer ownership. Add compile-time checks for the slot map, packet sizes and clock settings. Record local slot 0 build sizes, simulated watchdog recovery and the reported hardware rate of 4,190–4,215 H/s per worker.
+- Stage partial I²C uploads separately. Commit only a complete, valid job, preserve the previous result on failure and latch each status read. Keep protocol v1 and the EEPROM slot map.
+- Default to EEPROM addressing (slot 0). Reserve PB6 and PB7 for the 16 MHz crystal. Keep the CRC-8 table in flash.
+- Configure the watchdog in AVR startup before BSS initialization. Use four seconds on Uno R3, MiniCore and PlatformIO Nano Optiboot. Default to off for both Arduino Nano selections and unknown boards. Reject an enabled watchdog on the PlatformIO legacy Nano profile.
+- Use the same two assembly sources for the standalone and root PlatformIO projects. Include nine ATmega328 profiles in each build workflow and check the selected watchdog policy in the linked image.
+
 ## ATmega168 / 168A / 168P / 168PA worker 1.2.0
 
 - Commit a new job only after a matching, CRC-checked `BEGIN`, `TAIL` and `START`. Latch each status reply for the entire read.

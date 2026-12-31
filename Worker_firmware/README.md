@@ -2,11 +2,11 @@
 
 Select the sketch for the MCU fitted to the PCB. The ATmega workers listed here speak Hydra I²C protocol v1 and can share a bus. The controller assigns jobs independently to each enabled slot.
 
-| Worker and build guide | Firmware | Arduino IDE selection (MiniCore) | PlatformIO environment |
+| Worker and build guide | Firmware | Arduino IDE selection | PlatformIO environment |
 | --- | --- | --- | --- |
 | [ATmega8 / 8A](ATmega8_Worker_firmware/README.md) | 1.2.0 | ATmega8 | `worker_atmega8_16` (alias `worker`) / `worker_atmega8_8` |
 | [ATmega168 family](ATmega168_Worker_firmware/README.md) | 1.2.0 | ATmega168 → 168 / 168A or 168P / 168PA | `worker168` / `worker168p` (16 MHz), `worker168_8` / `worker168p_8` (8 MHz) |
-| [ATmega328P](ATmega328P_Worker_firmware/README.md) | 1.3.0 | ATmega328 → 328P / 328PA, or Arduino AVR Boards → Arduino Uno for a factory Uno R3 | `worker328p` |
+| [ATmega328 family](ATmega328P_Worker_firmware/README.md) | 1.3.1 | MiniCore → ATmega328, or Arduino AVR Boards → Uno R3 / classic Nano | `worker328p` by default, [all nine profiles](ATmega328P_Worker_firmware/README.md#platformio) |
 
 ## Program flash and hashrate
 
@@ -16,9 +16,14 @@ Select the sketch for the MCU fitted to the PCB. The ATmega workers listed here 
 
 [ATmega8 1.2.0](ATmega8_Worker_firmware/README.md#performance) recorded **3,349.1–3,350.3 H/s** before the I²C and timing corrections. The 16 MHz UART0 build with `WORKER_SLOT 0` used **7,652 / 7,808 B** of program flash in Arduino IDE and **425 / 1,024 B** of global SRAM. The 512 B bootloader leaves 28 B free for the application to grow. The [worker guide](ATmega8_Worker_firmware/README.md#performance) lists simulations for both clock profiles separately.
 
-### ATmega328P hardware measurement
+### ATmega328 family 1.3.1
 
-[ATmega328P 1.3.0](ATmega328P_Worker_firmware/README.md#performance) recorded **3,860 H/s**. Arduino IDE reported **29,330 / 30,720 B** of program flash (95%) and **686 / 2,048 B** of global SRAM (33%).
+One ATmega328P recorded **4,190–4,215 H/s** on hardware. The memory figures below were compiled with `WORKER_SLOT 0`. These [ATmega328P reference profiles](ATmega328P_Worker_firmware/README.md#performance) use MiniCore and USBasp. The two rates are simulated.
+
+| Clock | Program flash | Static SRAM | Before stack use | Local test, nonce 1,000 | Long job, nonce 65,499 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 16 MHz external | 23,812 B | 748 B | 1,300 B | 4,157.3 H/s | 4,228.4 H/s |
+| 8 MHz internal | 23,812 B | 748 B | 1,300 B | 2,078.6 H/s | 2,114.2 H/s |
 
 ### ATmega168 family 1.2.0
 
@@ -45,7 +50,7 @@ The ATmega168P row uses the P-target build. ATmega168PA shares that build. For a
 ## Arduino IDE
 
 1. Extract the project and open the `.ino` inside the selected worker folder. Keep the headers, C++ files and any uppercase `.S` assembly files together.
-2. Add the [MiniCore package index](https://mcudude.github.io/MiniCore/package_MCUdude_MiniCore_index.json) to **Preferences → Additional Boards Manager URLs**, then install **MiniCore 3.1.3** in Boards Manager. For a factory Uno R3, install **Arduino AVR Boards** instead.
+2. Add the [MiniCore package index](https://mcudude.github.io/MiniCore/package_MCUdude_MiniCore_index.json) to **Preferences → Additional Boards Manager URLs**, then install **MiniCore 3.1.3** in Boards Manager. For an Uno R3 or classic Nano, install **Arduino AVR Boards 1.8.6** and select the matching bootloader.
 3. Select the board and variant from the table. With MiniCore, select the physical clock, enable LTO, and choose the bootloader option that matches your upload method. In the selected sketch folder, edit `Config.h`. Keep `#define WORKER_SLOT 0` for a shared image with EEPROM assignment, or replace `0` with a unique slot from 1 to 36 before compiling.
 4. Click **Verify** to compile. Record the bytes in **Sketch uses … bytes of program storage space**. To upload through an existing bootloader select the serial port and click **Upload**. For ISP select your programmer and **Sketch → Upload Using Programmer**.
 
@@ -55,11 +60,11 @@ Each worker guide provides the board identifier, clock options, compile command 
 
 - [ATmega8 / 8A — external 16 MHz UART or internal 8 MHz ISP](ATmega8_Worker_firmware/README.md#arduino-cli)
 - [ATmega168 family — non-P and P/PA variants](ATmega168_Worker_firmware/README.md#arduino-cli)
-- [ATmega328P — MiniCore ISP or an Arduino Uno R3](ATmega328P_Worker_firmware/README.md#arduino-cli)
+- [ATmega328 family — MiniCore, Uno R3 or classic Nano](ATmega328P_Worker_firmware/README.md#arduino-cli)
 
 ## PlatformIO
 
-Open the **repository root** or one **individual sketch directory**. This overview directory groups the sketches. In VS Code select **PlatformIO → Project Tasks → target environment → General → Build**. Run **Upload** with the target connected. The ATmega profiles use USBasp. Choose `worker_atmega8_8` for the ATmega8 internal 8 MHz oscillator. Use `worker168_8` for the ATmega168 / 168A or `worker168p_8` for the ATmega168P / 168PA at 8 MHz. The remaining profiles use 16 MHz. Check the clock against the actual AVR before uploading.
+Open the **repository root** or one **individual sketch directory**. This overview directory groups the sketches. In VS Code select **PlatformIO → Project Tasks → target environment → General → Build**. Run **Upload** with the target connected. Standalone ATmega profiles use USBasp. The Uno and classic Nano profiles use the serial bootloader. Choose `worker_atmega8_8` for the ATmega8 internal 8 MHz oscillator. Use `worker168_8` for the ATmega168 / 168A or `worker168p_8` for the ATmega168P / 168PA at 8 MHz. For the ATmega328 family at 8 MHz, select `worker328_8`, `worker328p_8` or `worker328pb_8`. The remaining ATmega profiles use 16 MHz. Check the clock against the actual AVR before uploading.
 
 For example, from the repository root, compile and upload an ATmega168P/PA with:
 

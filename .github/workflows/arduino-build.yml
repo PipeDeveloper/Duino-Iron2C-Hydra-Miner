@@ -69,13 +69,41 @@ jobs:
             core: 'MiniCore:avr@3.1.3'
             fqbn: 'MiniCore:avr:168:variant=modelP,clock=8MHz_internal,bootloader=no_bootloader,eeprom=keep,LTO=Os_flto'
             sketch: Worker_firmware/ATmega168_Worker_firmware
-          - target: 'ATmega328P MiniCore'
+          - target: 'ATmega328P / 328PA 16 MHz UART0'
             core: 'MiniCore:avr@3.1.3'
-            fqbn: 'MiniCore:avr:328:variant=modelP,clock=16MHz_external,bootloader=no_bootloader,LTO=Os_flto'
+            fqbn: 'MiniCore:avr:328:variant=modelP,clock=16MHz_external,bootloader=uart0,eeprom=keep,LTO=Os_flto'
             sketch: Worker_firmware/ATmega328P_Worker_firmware
-          - target: 'ATmega328P Arduino Uno'
+          - target: 'ATmega328 / 328A 16 MHz UART0'
+            core: 'MiniCore:avr@3.1.3'
+            fqbn: 'MiniCore:avr:328:variant=modelNonP,clock=16MHz_external,bootloader=uart0,eeprom=keep,LTO=Os_flto'
+            sketch: Worker_firmware/ATmega328P_Worker_firmware
+          - target: 'ATmega328PB 16 MHz UART0'
+            core: 'MiniCore:avr@3.1.3'
+            fqbn: 'MiniCore:avr:328:variant=modelPB,clock=16MHz_external,bootloader=uart0,eeprom=keep,LTO=Os_flto'
+            sketch: Worker_firmware/ATmega328P_Worker_firmware
+          - target: 'ATmega328P / 328PA 8 MHz ISP'
+            core: 'MiniCore:avr@3.1.3'
+            fqbn: 'MiniCore:avr:328:variant=modelP,clock=8MHz_internal,bootloader=no_bootloader,eeprom=keep,LTO=Os_flto'
+            sketch: Worker_firmware/ATmega328P_Worker_firmware
+          - target: 'ATmega328 / 328A 8 MHz ISP'
+            core: 'MiniCore:avr@3.1.3'
+            fqbn: 'MiniCore:avr:328:variant=modelNonP,clock=8MHz_internal,bootloader=no_bootloader,eeprom=keep,LTO=Os_flto'
+            sketch: Worker_firmware/ATmega328P_Worker_firmware
+          - target: 'ATmega328PB 8 MHz ISP'
+            core: 'MiniCore:avr@3.1.3'
+            fqbn: 'MiniCore:avr:328:variant=modelPB,clock=8MHz_internal,bootloader=no_bootloader,eeprom=keep,LTO=Os_flto'
+            sketch: Worker_firmware/ATmega328P_Worker_firmware
+          - target: 'ATmega328P Arduino Uno R3'
             core: 'arduino:avr@1.8.6'
             fqbn: 'arduino:avr:uno'
+            sketch: Worker_firmware/ATmega328P_Worker_firmware
+          - target: 'ATmega328P Arduino Nano Optiboot'
+            core: 'arduino:avr@1.8.6'
+            fqbn: 'arduino:avr:nano:cpu=atmega328'
+            sketch: Worker_firmware/ATmega328P_Worker_firmware
+          - target: 'ATmega328P Arduino Nano old bootloader'
+            core: 'arduino:avr@1.8.6'
+            fqbn: 'arduino:avr:nano:cpu=atmega328old'
             sketch: Worker_firmware/ATmega328P_Worker_firmware
           - target: 'ATtiny25 16 MHz'
             core: 'ATTinyCore:avr@1.5.2'
@@ -146,6 +174,8 @@ jobs:
           output=()
           if [[ "$SKETCH" == Worker_firmware/ATmega8_Worker_firmware ]]; then
             output=(--output-dir "$RUNNER_TEMP/atmega8")
+          elif [[ "$SKETCH" == Worker_firmware/ATmega328P_Worker_firmware ]]; then
+            output=(--build-path "$RUNNER_TEMP/atmega328")
           fi
           arduino-cli compile --no-color --fqbn "$BOARD" "${output[@]}" "$SKETCH" | tee "$RUNNER_TEMP/build.log"
           {
@@ -154,6 +184,21 @@ jobs:
             grep -Ei 'sketch uses|global variables use|bytes|^.*(DATA|RODATA|BSS|ICACHE|IRAM|IROM)[[:space:]]+[0-9]+' "$RUNNER_TEMP/build.log" || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Check ATmega328 watchdog selection
+        if: matrix.sketch == 'Worker_firmware/ATmega328P_Worker_firmware'
+        shell: bash
+        env:
+          BOARD: ${{ matrix.fqbn }}
+        run: |
+          # Both Arduino Nano processor options share the same board macro.
+          case "$BOARD" in
+            arduino:avr:nano:*) expected=off ;;
+            MiniCore:avr:328:*|arduino:avr:uno) expected=4s ;;
+            *) echo "Missing watchdog policy for $BOARD" >&2; exit 1 ;;
+          esac
+          elf="$RUNNER_TEMP/atmega328/ATmega328P_Worker_firmware.ino.elf"
+          readelf -sW "$elf" | grep -E "[[:space:]]hydra_wdt_${expected}$"
+          echo "ATmega328 watchdog policy: $expected" >> "$GITHUB_STEP_SUMMARY"
       - name: Check ATmega8 application against the 512-byte bootloader boundary
         if: matrix.sketch == 'Worker_firmware/ATmega8_Worker_firmware'
         shell: bash

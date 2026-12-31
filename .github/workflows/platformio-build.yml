@@ -51,6 +51,14 @@ jobs:
           - worker168_8
           - worker168p_8
           - worker328p
+          - worker328
+          - worker328pb
+          - worker328p_8
+          - worker328_8
+          - worker328pb_8
+          - worker_uno
+          - worker_nano
+          - worker_nano_old
           - worker_attiny25_16
           - worker_attiny25_16m5
           - worker_attiny45_16
@@ -89,3 +97,16 @@ jobs:
             grep -E '^(RAM|Flash):' "$RUNNER_TEMP/build.log" || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Check ATmega328 watchdog selection
+        if: startsWith(matrix.environment, 'worker328') || matrix.environment == 'worker_uno' || startsWith(matrix.environment, 'worker_nano')
+        shell: bash
+        env:
+          TARGET: ${{ matrix.environment }}
+        run: |
+          case "$TARGET" in
+            worker_nano_old) expected=off ;;
+            worker328*|worker_uno|worker_nano) expected=4s ;;
+            *) echo "Missing watchdog policy for $TARGET" >&2; exit 1 ;;
+          esac
+          readelf -sW ".pio/build/$TARGET/firmware.elf" | grep -E "[[:space:]]hydra_wdt_${expected}$"
+          echo "ATmega328 watchdog policy: $expected" >> "$GITHUB_STEP_SUMMARY"

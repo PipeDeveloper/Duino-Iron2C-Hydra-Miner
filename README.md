@@ -7,7 +7,7 @@
 [![Latest Release](https://img.shields.io/github/v/release/PipeDeveloper/Duino-Iron2C-Hydra-Miner?label=Latest%20Release&color=D4AF5A)](https://github.com/PipeDeveloper/Duino-Iron2C-Hydra-Miner/releases)
 
 
-One ESP8266 with 4 MB of flash connects up to 36 AVR workers to [Duino-Coin](https://duinocoin.com/). The master obtains jobs over Wi-Fi, sends them to the workers over I²C, and submits solutions to the pool. Each worker runs DUCO-S1A independently. ATmega8, ATmega168-family and ATmega328P chips can share the same bus.
+One ESP8266 with 4 MB of flash connects up to 36 AVR workers to [Duino-Coin](https://duinocoin.com/). The master obtains jobs over Wi-Fi, sends them to the workers over I²C, and submits solutions to the pool. Each worker runs DUCO-S1A independently. ATmega8, ATmega168-family and ATmega328-family chips can share the same bus.
 
 The LOLIN (WEMOS) D1 mini is the reference master. The same sketch also targets D1 R2, NodeMCU 1.0/V2, ESP-12E, ESP-12F and generic 4 MB ESP8266 modules. The [master board table](Master_firmware/ESP8266_Master_firmware/README.md#supported-boards) lists the corresponding Arduino IDE selections and PlatformIO environments.
 
@@ -25,7 +25,7 @@ The ESP32 master runs firmware **1.0.0**, with a DevKit V1 / WROOM-32 reference 
 | [ESP32 master](Master_firmware/ESP32_Master_firmware/README.md) | 1.0.0 | [ESP32_Master_firmware.ino](Master_firmware/ESP32_Master_firmware/ESP32_Master_firmware.ino) | Upload by USB for the first hardware test. |
 | [ATmega8 worker](Worker_firmware/ATmega8_Worker_firmware/README.md) | 1.2.0 | [ATmega8_Worker_firmware.ino](Worker_firmware/ATmega8_Worker_firmware/ATmega8_Worker_firmware.ino) | Program each AVR by UART or ISP. Assign a different I²C address to every chip. |
 | [ATmega168 / 168A / 168P / 168PA worker](Worker_firmware/ATmega168_Worker_firmware/README.md) | 1.2.0 | [ATmega168_Worker_firmware.ino](Worker_firmware/ATmega168_Worker_firmware/ATmega168_Worker_firmware.ino) | Select MiniCore → ATmega168 and the variant printed on the MCU. |
-| [ATmega328P worker](Worker_firmware/ATmega328P_Worker_firmware/README.md) | 1.3.0 | [ATmega328P_Worker_firmware.ino](Worker_firmware/ATmega328P_Worker_firmware/ATmega328P_Worker_firmware.ino) | Use for an ATmega328P on the same bus. Select a free slot in the shared W01–W36 range. |
+| [ATmega328 family worker](Worker_firmware/ATmega328P_Worker_firmware/README.md) | 1.3.1 | [ATmega328P_Worker_firmware.ino](Worker_firmware/ATmega328P_Worker_firmware/ATmega328P_Worker_firmware.ino) | Supports 328, 328P, 328PB, Uno R3 and classic Nano. Select a free slot in the shared W01–W36 range. |
 
 The controller sketches live under `Master_firmware/`. The three AVR sketches are under `Worker_firmware/` and use I²C protocol v1.
 
@@ -40,7 +40,8 @@ GitHub Actions compiles the source on pushes and pull requests to `main` that af
 | ESP-12E, ESP-12F and generic ESP8266 (4 MB) | `esp12e`, `esp12f`, `generic_esp8266_4mb` | ESP8266 Core · Generic 4 MB, DIO at 40 MHz |
 | ATmega8 / 8A | `worker` (16 MHz), `worker_atmega8_8` (8 MHz) | MiniCore · external 16 MHz/UART and internal 8 MHz/ISP |
 | ATmega168 / 168A and ATmega168P / 168PA | `worker168`, `worker168p`, `worker168_8`, `worker168p_8` | MiniCore · both variants at external 16 MHz/UART0 and internal 8 MHz/ISP |
-| ATmega328P | `worker328p` | MiniCore and Arduino Uno, external 16 MHz |
+| ATmega328 / 328A, 328P / 328PA and 328PB | `worker328`, `worker328p`, `worker328pb` and their `_8` variants | MiniCore · external 16 MHz with UART0 or internal 8 MHz with ISP |
+| Uno R3 and classic Nano | `worker_uno`, `worker_nano`, `worker_nano_old` | Arduino AVR Boards · Uno, Nano Optiboot and Nano Old Bootloader at 16 MHz |
 
 ## First installation
 
@@ -83,7 +84,7 @@ Open **Information** in the Settings sidebar for board, network, OLED and detect
 
 ## Hardware
 
-| Signal | Wemos D1 mini, factory pins | ATmega8 / ATmega8A / ATmega168 family / ATmega328P |
+| Signal | Wemos D1 mini, factory pins | ATmega8 / ATmega8A / ATmega168 family / ATmega328 family |
 | --- | --- | --- |
 | SDA | D2 / GPIO4 | PC4 / SDA |
 | SCL | D1 / GPIO5 | PC5 / SCL |
@@ -120,9 +121,9 @@ pio run -e worker168p_8
 pio run -e worker328p
 ~~~
 
-For AVR targets, select the environment for the MCU fitted to the PCB. With the supplied USBasp configuration, append `-t upload` to its build command to program the chip.
+For AVR targets, select the environment for the MCU fitted to the PCB. The standalone ATmega profiles use USBasp. Uno and Nano profiles upload through the serial bootloader. Match the Nano profile to the installed bootloader before uploading.
 
-The root [configuration](platformio.ini) imports the shared ESP8266 and ESP32 environment definitions and the three AVR configurations. The [ATmega8](Worker_firmware/ATmega8_Worker_firmware/worker_twi.S) and [ATmega168 family](Worker_firmware/ATmega168_Worker_firmware/worker_twi.S) supply their own assembly entry points. The other root profiles use [platformio/main.cpp](platformio/main.cpp). Each folder can also be opened separately in PlatformIO. Output paths are relative to the directory from which you build.
+The root [configuration](platformio.ini) imports the shared ESP8266 and ESP32 environment definitions and the three AVR configurations. The [ATmega8](Worker_firmware/ATmega8_Worker_firmware/worker_twi.S), [ATmega168 family](Worker_firmware/ATmega168_Worker_firmware/worker_twi.S) and [ATmega328 family](Worker_firmware/ATmega328P_Worker_firmware/worker_twi.S) supply their own assembly entry points. The other root profiles use [platformio/main.cpp](platformio/main.cpp). Each folder can also be opened separately in PlatformIO. Output paths are relative to the directory from which you build.
 
 | Environment | Main setting | Image |
 | --- | --- | --- |
@@ -136,7 +137,7 @@ The root [configuration](platformio.ini) imports the shared ESP8266 and ESP32 en
 | `worker168p_8` | ATmega168P / 168PA at 8 MHz, USBasp | `.pio/build/worker168p_8/firmware.hex` |
 | `worker328p` | ATmega328P at 16 MHz, USBasp | `.pio/build/worker328p/firmware.hex` |
 
-For the [ATmega8](Worker_firmware/ATmega8_Worker_firmware/README.md#platformio), select the profile matching the oscillator and fuses. The `worker` alias and `worker_atmega8_16` use the same settings. For the [ATmega168 family](Worker_firmware/ATmega168_Worker_firmware/README.md#platformio), select the matching chip variant and use the `_8` suffix for the internal 8 MHz oscillator. See the [ATmega328P profiles](Worker_firmware/ATmega328P_Worker_firmware/boards.ini) for that chip. Review the [addressing procedure](Worker_firmware/ATmega8_Worker_firmware/README.md#worker-addresses) before programming multiple chips.
+For the [ATmega8](Worker_firmware/ATmega8_Worker_firmware/README.md#platformio), select the profile matching the oscillator and fuses. The `worker` alias and `worker_atmega8_16` use the same settings. For the [ATmega168 family](Worker_firmware/ATmega168_Worker_firmware/README.md#platformio), select the matching chip variant and use the `_8` suffix for the internal 8 MHz oscillator. The [ATmega328 family guide](Worker_firmware/ATmega328P_Worker_firmware/README.md#platformio) lists all nine profiles and their watchdog settings. Review the [addressing procedure](Worker_firmware/ATmega8_Worker_firmware/README.md#worker-addresses) before programming multiple chips.
 
 ## Verify operation
 
@@ -164,7 +165,7 @@ The reference board uses `INITIAL_ATMEGA8_HPS = 710.0f` to request the initial `
 
 See [Third-party notices](docs/THIRD-PARTY-NOTICES.md) for bundled code, external build dependencies and upstream license terms.
 
-The [controller](Master_firmware/ESP8266_Master_firmware/Bus.h), [ATmega8](Worker_firmware/ATmega8_Worker_firmware/Bus.h), [ATmega168](Worker_firmware/ATmega168_Worker_firmware/Bus.h) and [ATmega328P](Worker_firmware/ATmega328P_Worker_firmware/Bus.h) protocol headers are identical so each Arduino sketch builds independently. Keep them in sync if you change the packet format. On detection, the master requests the [13-byte identification reply](Worker_firmware/ATmega8_Worker_firmware/README.md#get_device_info-i²c-v1-extension) and caches the MCU model and worker firmware version for the dashboard. A worker with an unrecognized signature or without identification support appears as **Unknown AVR**. All worker firmwares use the same job and status frames. A job travels in three CRC-8 protected frames of 28, 24 and 24 bytes. Each status reply is 19 bytes and includes the job ID.
+The [controller](Master_firmware/ESP8266_Master_firmware/Bus.h), [ATmega8](Worker_firmware/ATmega8_Worker_firmware/Bus.h), [ATmega168](Worker_firmware/ATmega168_Worker_firmware/Bus.h) and [ATmega328P](Worker_firmware/ATmega328P_Worker_firmware/Bus.h) protocol headers describe the same wire format and let each sketch build independently. Keep them in sync if you change the packet format. On detection, the master requests the [13-byte identification reply](Worker_firmware/ATmega8_Worker_firmware/README.md#get_device_info-i²c-v1-extension) and caches the MCU model and worker firmware version for the dashboard. A worker with an unrecognized signature or without identification support appears as **Unknown AVR**. All worker firmwares use the same job and status frames. A job travels in three CRC-8 protected frames of 28, 24 and 24 bytes. Each status reply is 19 bytes and includes the job ID.
 
 The DUCO-S1A implementation and AVR rotations come from [Duino-Coin Arduino_Code](https://github.com/duino-coin/duino-coin/tree/master/Arduino_Code). The upstream [MIT license notice](LICENSE-Duino-Coin.txt) accompanies that code. Pool communication follows the [official AVR miner](https://github.com/duino-coin/duino-coin/blob/master/AVR_Miner.py). The multi-worker design draws on [DuinoCoinI2C](https://github.com/JK-Rolling/DuinoCoinI2C) and [DuinoI2C_ESP](https://github.com/JK-Rolling/DuinoI2C_ESP). The legacy slot convention comes from [Tiny Slave](https://github.com/ricaun/DuinoCoinI2C/tree/main/DuinoCoin_Tiny_Slave).
 
