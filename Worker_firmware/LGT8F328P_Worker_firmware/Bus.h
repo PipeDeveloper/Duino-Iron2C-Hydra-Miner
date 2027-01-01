@@ -18,9 +18,14 @@ struct DeviceInfo {
 };
 static_assert(sizeof(DeviceInfo) == 12, "Device info wire layout");
 constexpr uint8_t infoSize = sizeof(DeviceInfo) + 1;
-constexpr uint8_t capDeviceInfo = 0x01; // Other capability bits are reserved.
+// GET_DEVICE_INFO byte 11 is a bit mask. Bits 2 through 7 are reserved.
+constexpr uint8_t capDeviceInfo = 0x01;
+constexpr uint8_t capLgt8f328p = 0x02; // LGT8F328P build with the ATmega328P signature.
 enum State : uint8_t { Idle, Loading, Ready, Mining, Found, Exhausted };
 constexpr uint32_t maxNonce = 65500; // Limit used by the reference AVR miner.
+static_assert(infoSize == 13 && packetSize == 19, "Hydra I2C v1 wire packet sizes");
+static_assert(maxNonce == 65500, "Reference AVR nonce limit");
+
 inline uint16_t read16(const uint8_t *p) { return p[0] | (uint16_t(p[1]) << 8); }
 inline uint32_t read32(const uint8_t *p) { return read16(p) | (uint32_t(read16(p + 2)) << 16); }
 inline void put16(uint8_t *p, uint16_t n) { p[0] = uint8_t(n); p[1] = uint8_t(n >> 8); }
@@ -39,12 +44,18 @@ inline uint8_t crc(const uint8_t *p, uint8_t len) {
 constexpr uint8_t addressFor(uint8_t slot) {
   return uint8_t(first + slot - 1 + (slot > setupAddress - first ? 1 : 0));
 }
-inline bool assigned(uint8_t address) {
+constexpr bool assigned(uint8_t address) {
   return address >= first && address <= addressFor(count) && address != setupAddress;
 }
 constexpr uint8_t slotFor(uint8_t address) {
   return uint8_t(address - first + 1 - (address > setupAddress ? 1 : 0));
 }
-static_assert(addressFor(32) == 0x2F && addressFor(33) == 0x31 && addressFor(count) == 0x34, "Slot map");
+static_assert(addressFor(1) == first && addressFor(32) == 0x2F &&
+              addressFor(33) == 0x31 && addressFor(count) == 0x34, "Slot map");
+static_assert(slotFor(first) == 1 && slotFor(0x2F) == 32 &&
+              slotFor(0x31) == 33 && slotFor(0x34) == count, "Reverse slot map");
+static_assert(assigned(first) && assigned(0x2F) && !assigned(setupAddress) &&
+              assigned(0x31) && assigned(0x34) && !assigned(first - 1) &&
+              !assigned(addressFor(count) + 1), "Assigned address bounds");
 }
 #endif
