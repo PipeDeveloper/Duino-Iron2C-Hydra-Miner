@@ -1,6 +1,12 @@
 # ESP32 master firmware
 
-**Version 1.0.0.** The DOIT ESP32 DEVKIT V1 with an ESP-WROOM-32 module is the reference board. The ESP32 requests pool jobs, schedules AVR workers over I²C and submits their results. The workers perform the hashing. Arduino IDE on Windows compiled this firmware with core 3.3.12. A separate Linux build with Arduino CLI and core 4.0.0 succeeded for DOIT ESP32 DEVKIT V1 and NodeMCU-32S. Hardware timing and pool throughput still require bench testing.
+**Version 1.1.3.** The DOIT ESP32 DEVKIT V1 with an ESP-WROOM-32 module is the reference board. The ESP32 requests pool jobs, schedules AVR workers over I²C and submits their results. The workers perform the hashing. Arduino IDE on Windows compiled the original 1.0.0 release with core 3.3.12. A separate Linux build with Arduino CLI and core 4.0.0 succeeded for DOIT ESP32 DEVKIT V1 and NodeMCU-32S. Hardware timing and pool throughput still require bench testing.
+
+## LGT8F328P identification
+
+The [LGT8F328P worker](../../Worker_firmware/LGT8F328P_Worker_firmware/README.md#get_device_info-i²c-v1-extension) and the ATmega328P share signature `1E 95 0F`. The master recognizes LGT8F328P at both clocks when the identification and LGT bits are set (`capabilities & 0x03` equals `0x03`). For older builds without the LGT bit, the same signature selects LGT8F328P at 32 MHz and ATmega328P at 16 MHz. To enable 16 MHz detection, update both devices from this package and restart the master to refresh the cached identity.
+
+For [ATmega328 family worker 1.3.1](../../Worker_firmware/ATmega328P_Worker_firmware/README.md#performance) at 8 or 16 MHz and identified [LGT8F328P worker 1.1.0](../../Worker_firmware/LGT8F328P_Worker_firmware/README.md#performance) at 16 or 32 MHz, the dashboard, serial log and pool submission use the same inferred attempt count. Other profiles retain the previous calculation. The answer and elapsed time pass through unchanged. This requires no additional I²C reads.
 
 ## Board and pin selection
 
@@ -34,7 +40,7 @@ For new or unassigned chips, follow the address instructions in the [AVR worker 
 
 The DOIT and NodeMCU variants have a 1,310,720-byte application limit in this core. If a WROOM-32 build exceeds that limit, select **ESP32 Dev Module** and **Minimal SPIFFS** for 1,966,080 bytes per OTA slot. Flash via USB when changing partition layouts. The generic variant can expose a different built-in LED mapping.
 
-If Arduino IDE still reports a missing `ArduinoJson.h`, close the previous sketch and open this copy. Check that [Master.h](Master.h) reports 1.0.0 and that [PoolNode.cpp](PoolNode.cpp) includes the header under `src/third_party/ArduinoJson/`. Keep the entire `src/` tree with the sketch. Extracting into a fresh directory also avoids stale copies of `Network.cpp` and `Console.cpp`, renamed to `HydraNetwork.cpp` and `HydraConsole.cpp` to avoid header-name conflicts with the board package.
+If Arduino IDE still reports a missing `ArduinoJson.h`, close the previous sketch and open this copy. Check that [Master.h](Master.h) reports 1.1.3 and that [PoolNode.cpp](PoolNode.cpp) includes the header under `src/third_party/ArduinoJson/`. Keep the entire `src/` tree with the sketch. Extracting into a fresh directory also avoids stale copies of `Network.cpp` and `Console.cpp`, renamed to `HydraNetwork.cpp` and `HydraConsole.cpp` to avoid header-name conflicts with the board package.
 
 ### Alternative core 4.0.0 on Windows
 

@@ -1,10 +1,16 @@
 # Duino Iron2C Hydra Miner · ESP8266 master
 
-**ESP8266 · 4 MB flash · Firmware 1.0.0 · I²C protocol v1**
+**ESP8266 · 4 MB flash · Firmware 1.1.3 · I²C protocol v1**
 
 This folder builds the Wi-Fi controller, pool client, dashboard and browser updater. It contains all project source files needed for every supported ESP8266 profile. You can copy this folder alone, keeping [ESP8266_Master_firmware.ino](ESP8266_Master_firmware.ino) beside its headers and C++ files, including the src/boards directory.
 
 [Arduino IDE](#arduino-ide) · [Arduino CLI](#arduino-cli) · [PlatformIO](#platformio) · [First boot](#first-boot) · [Browser update](#browser-update) · [Project overview](../../README.md)
+
+## LGT8F328P identification
+
+The [LGT8F328P worker](../../Worker_firmware/LGT8F328P_Worker_firmware/README.md#get_device_info-i²c-v1-extension) and the ATmega328P share signature `1E 95 0F`. The master recognizes LGT8F328P at both clocks when the identification and LGT bits are set (`capabilities & 0x03` equals `0x03`). For older builds without the LGT bit, the same signature selects LGT8F328P at 32 MHz and ATmega328P at 16 MHz. To enable 16 MHz detection, update both devices from this package and restart the master to refresh the cached identity.
+
+For [ATmega328 family worker 1.3.1](../../Worker_firmware/ATmega328P_Worker_firmware/README.md#performance) at 8 or 16 MHz and identified [LGT8F328P worker 1.1.0](../../Worker_firmware/LGT8F328P_Worker_firmware/README.md#performance) at 16 or 32 MHz, the dashboard, serial log and pool submission use the same inferred attempt count. Other profiles retain the previous calculation. The answer and elapsed time pass through unchanged. This requires no additional I²C reads.
 
 ## Supported boards
 
@@ -213,7 +219,7 @@ The lower-right button switches between a 450 px and a 680 px terminal, bounded 
 1. Build for the physical board using the same flash layout as the running controller. Choose the application binary from the table below.
 2. Visit **Settings → Firmware Update** at `/firmware` and click **Choose file**. Select the ESP8266 application. AVR `.hex` files and filesystem images are incompatible.
 3. Select **Install and restart**. Keep the board powered while it checks the length, CRC32 and firmware image.
-4. Reopen the dashboard and check the header for **1.0.0**, the expected number of workers and the next pool response. The worker firmware stays on the ATmega8 chips.
+4. Reopen the dashboard and check the header for **1.1.3**, the expected number of workers and the next pool response. The worker firmware stays on the ATmega8 chips.
 
 | Build method | Image to select |
 | --- | --- |

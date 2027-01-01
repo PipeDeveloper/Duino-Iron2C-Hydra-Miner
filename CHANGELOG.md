@@ -1,5 +1,17 @@
 # Changelog
 
+## LGT8F328P worker 1.1.0
+
+- Select the LGT8fx target consistently in C++ and assembly. Keep the core clock divider, use the LGT 32 kHz watchdog with a nominal four-second timeout and allow disabling it in Config.h.
+- Verify the saved E2PROM address before enabling a slot. Reject conflicting assignments and expired I²C continuations. Keep the 1.0.0 signature and the protocol v1 frame sizes.
+- Set bit 1 (`0x02`) in the existing capabilities byte on LGT hardware at either clock. Keep the simulator at `0x01`.
+- Share the 32 and 16 MHz profiles between PlatformIO projects and include both in the Arduino CLI and PlatformIO workflow matrices. Record verified Arduino CLI and PlatformIO memory totals for both clocks separately from earlier performance tests.
+
+## ESP8266 and ESP32 masters 1.1.3
+
+- Recognize LGT8F328P by signature and capability flags at 16 and 32 MHz, retaining the 32 MHz fallback for unmarked devices. Use the existing result accounting for identified LGT8F328P 1.1.0 workers at both clocks. Preserve previous reporting for LGT 1.0.0 and unmarked 16 MHz workers.
+- Use the same rate calculation for identified ATmega328 family 1.3.1 workers at 8 or 16 MHz. Add ESP32 DevKit V1 to both CI workflows.
+
 ## ATmega328 family worker 1.3.1
 
 - Update the ATmega328 worker and document its private assembly interface and timer ownership. Add compile-time checks for the slot map, packet sizes and clock settings. Record local slot 0 build sizes, simulated watchdog recovery and the reported hardware rate of 4,190–4,215 H/s per worker.

@@ -18,7 +18,9 @@ struct DeviceInfo {
 };
 static_assert(sizeof(DeviceInfo) == 12, "Device info wire layout");
 constexpr uint8_t infoSize = sizeof(DeviceInfo) + 1;
-constexpr uint8_t capDeviceInfo = 0x01; // Other capability bits are reserved.
+// GET_DEVICE_INFO byte 11 is a bit mask. Bits 2 through 7 are reserved.
+constexpr uint8_t capDeviceInfo = 0x01;
+constexpr uint8_t capLgt8f328p = 0x02; // LGT8F328P build with the ATmega328P signature.
 enum State : uint8_t { Idle, Loading, Ready, Mining, Found, Exhausted };
 constexpr uint32_t maxNonce = 65500; // Limit used by the reference AVR miner.
 inline uint16_t read16(const uint8_t *p) { return p[0] | (uint16_t(p[1]) << 8); }

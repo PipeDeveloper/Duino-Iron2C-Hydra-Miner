@@ -105,6 +105,18 @@ jobs:
             core: 'arduino:avr@1.8.6'
             fqbn: 'arduino:avr:nano:cpu=atmega328old'
             sketch: Worker_firmware/ATmega328P_Worker_firmware
+          - target: 'ESP32 DevKit V1'
+            core: 'esp32:esp32@3.3.12'
+            fqbn: 'esp32:esp32:esp32doit-devkit-v1'
+            sketch: Master_firmware/ESP32_Master_firmware
+          - target: 'LGT8F328P 32 MHz internal'
+            core: 'lgt8fx:avr@3.4.0'
+            fqbn: 'lgt8fx:avr:328:variant=modelP,clock_source=internal,clock_div=1,e2prom=1k,upload_speed=57600'
+            sketch: Worker_firmware/LGT8F328P_Worker_firmware
+          - target: 'LGT8F328P 16 MHz internal'
+            core: 'lgt8fx:avr@3.4.0'
+            fqbn: 'lgt8fx:avr:328:variant=modelP,clock_source=internal,clock_div=2,e2prom=1k,upload_speed=57600'
+            sketch: Worker_firmware/LGT8F328P_Worker_firmware
           - target: 'ATtiny25 16 MHz'
             core: 'ATTinyCore:avr@1.5.2'
             fqbn: 'ATTinyCore:avr:attinyx5:chip=25,clock=16pll,LTO=enable'
@@ -148,6 +160,8 @@ jobs:
         run: |
           case "$CORE" in
             esp8266:*) index=https://arduino.esp8266.com/stable/package_esp8266com_index.json ;;
+            esp32:*) index=https://espressif.github.io/arduino-esp32/package_esp32_index.json ;;
+            lgt8fx:*) index=https://raw.githubusercontent.com/dbuezas/lgt8fx/master/package_lgt8fx_index.json ;;
             MiniCore:*) index=https://mcudude.github.io/MiniCore/package_MCUdude_MiniCore_index.json ;;
             *) index='' ;;
           esac

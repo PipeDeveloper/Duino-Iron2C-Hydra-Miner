@@ -7,7 +7,7 @@
 [![Latest Release](https://img.shields.io/github/v/release/PipeDeveloper/Duino-Iron2C-Hydra-Miner?label=Latest%20Release&color=D4AF5A)](https://github.com/PipeDeveloper/Duino-Iron2C-Hydra-Miner/releases)
 
 
-One ESP8266 with 4 MB of flash connects up to 36 AVR workers to [Duino-Coin](https://duinocoin.com/). The master obtains jobs over Wi-Fi, sends them to the workers over I²C, and submits solutions to the pool. Each worker runs DUCO-S1A independently. ATmega8, ATmega168-family and ATmega328-family chips can share the same bus.
+An ESP8266 with 4 MB of flash or an ESP32 connects up to 36 AVR workers to [Duino-Coin](https://duinocoin.com/). The master obtains jobs over Wi-Fi, sends them to the workers over I²C, and submits solutions to the pool. Each worker runs DUCO-S1A independently. ATmega8, ATmega168-family, ATmega328-family and LGT8F328P chips can share the same bus.
 
 The LOLIN (WEMOS) D1 mini is the reference master. The same sketch also targets D1 R2, NodeMCU 1.0/V2, ESP-12E, ESP-12F and generic 4 MB ESP8266 modules. The [master board table](Master_firmware/ESP8266_Master_firmware/README.md#supported-boards) lists the corresponding Arduino IDE selections and PlatformIO environments.
 
@@ -15,19 +15,20 @@ The LOLIN (WEMOS) D1 mini is the reference master. The same sketch also targets 
 
 ## ESP32 master firmware
 
-The ESP32 master runs firmware **1.0.0**, with a DevKit V1 / WROOM-32 reference profile (SDA GPIO21, SCL GPIO22). Its [board table and first-test guide](Master_firmware/ESP32_Master_firmware/README.md) cover six build environments, Arduino IDE and PlatformIO. The ESP32 sketch includes its own [web assets](Master_firmware/ESP32_Master_firmware/web) and ArduinoJson header. The build badges above refer to the published ESP8266 and AVR targets.
+The ESP32 master runs firmware **1.1.3**, with a DevKit V1 / WROOM-32 reference profile (SDA GPIO21, SCL GPIO22). Its [board table and first-test guide](Master_firmware/ESP32_Master_firmware/README.md) cover six build environments, Arduino IDE and PlatformIO. The ESP32 sketch includes its own [web assets](Master_firmware/ESP32_Master_firmware/web) and ArduinoJson header. Both CI workflows include the ESP32 DevKit V1 reference board.
 
 ## Choose a firmware
 
 | Module and build guide | Initial version | Arduino sketch | When to install |
 | --- | --- | --- | --- |
-| [ESP8266 master](Master_firmware/ESP8266_Master_firmware/README.md) | 1.0.0 | [ESP8266_Master_firmware.ino](Master_firmware/ESP8266_Master_firmware/ESP8266_Master_firmware.ino) | Install once over USB. Use the web updater for later controller releases. |
-| [ESP32 master](Master_firmware/ESP32_Master_firmware/README.md) | 1.0.0 | [ESP32_Master_firmware.ino](Master_firmware/ESP32_Master_firmware/ESP32_Master_firmware.ino) | Upload by USB for the first hardware test. |
+| [ESP8266 master](Master_firmware/ESP8266_Master_firmware/README.md) | 1.1.3 | [ESP8266_Master_firmware.ino](Master_firmware/ESP8266_Master_firmware/ESP8266_Master_firmware.ino) | Install once over USB. Use the web updater for later controller releases. |
+| [ESP32 master](Master_firmware/ESP32_Master_firmware/README.md) | 1.1.3 | [ESP32_Master_firmware.ino](Master_firmware/ESP32_Master_firmware/ESP32_Master_firmware.ino) | Upload by USB for the first hardware test. |
 | [ATmega8 worker](Worker_firmware/ATmega8_Worker_firmware/README.md) | 1.2.0 | [ATmega8_Worker_firmware.ino](Worker_firmware/ATmega8_Worker_firmware/ATmega8_Worker_firmware.ino) | Program each AVR by UART or ISP. Assign a different I²C address to every chip. |
 | [ATmega168 / 168A / 168P / 168PA worker](Worker_firmware/ATmega168_Worker_firmware/README.md) | 1.2.0 | [ATmega168_Worker_firmware.ino](Worker_firmware/ATmega168_Worker_firmware/ATmega168_Worker_firmware.ino) | Select MiniCore → ATmega168 and the variant printed on the MCU. |
 | [ATmega328 family worker](Worker_firmware/ATmega328P_Worker_firmware/README.md) | 1.3.1 | [ATmega328P_Worker_firmware.ino](Worker_firmware/ATmega328P_Worker_firmware/ATmega328P_Worker_firmware.ino) | Supports 328, 328P, 328PB, Uno R3 and classic Nano. Select a free slot in the shared W01–W36 range. |
+| [LGT8F328P worker](Worker_firmware/LGT8F328P_Worker_firmware/README.md) | 1.1.0 | [LGT8F328P_Worker_firmware.ino](Worker_firmware/LGT8F328P_Worker_firmware/LGT8F328P_Worker_firmware.ino) | LGT8fx Boards, internal 32 MHz, divider 1 (default) or 2 and 1 KB E2PROM. |
 
-The controller sketches live under `Master_firmware/`. The three AVR sketches are under `Worker_firmware/` and use I²C protocol v1.
+The controller sketches live under `Master_firmware/`. The AVR sketches are under `Worker_firmware/` and use I²C protocol v1.
 
 ## Build Status
 
@@ -38,6 +39,8 @@ GitHub Actions compiles the source on pushes and pull requests to `main` that af
 | LOLIN D1 mini and D1 R2 | `wemos_d1_mini`, `wemos_d1_r2` | ESP8266 Core · D1 R2 & mini |
 | NodeMCU 1.0 and V2 | `nodemcu_v1`, `nodemcu_v2` | ESP8266 Core · NodeMCU 1.0 |
 | ESP-12E, ESP-12F and generic ESP8266 (4 MB) | `esp12e`, `esp12f`, `generic_esp8266_4mb` | ESP8266 Core · Generic 4 MB, DIO at 40 MHz |
+| ESP32 DevKit V1 | `esp32_devkit_v1` | Espressif 3.3.12 · DOIT ESP32 DEVKIT V1 |
+| LGT8F328P | `worker_lgt8f328p_32`, `worker_lgt8f328p_16` | LGT8fx Boards 3.4.0 · LQFP32, 32 or 16 MHz |
 | ATmega8 / 8A | `worker` (16 MHz), `worker_atmega8_8` (8 MHz) | MiniCore · external 16 MHz/UART and internal 8 MHz/ISP |
 | ATmega168 / 168A and ATmega168P / 168PA | `worker168`, `worker168p`, `worker168_8`, `worker168p_8` | MiniCore · both variants at external 16 MHz/UART0 and internal 8 MHz/ISP |
 | ATmega328 / 328A, 328P / 328PA and 328PB | `worker328`, `worker328p`, `worker328pb` and their `_8` variants | MiniCore · external 16 MHz with UART0 or internal 8 MHz with ISP |
@@ -47,7 +50,7 @@ GitHub Actions compiles the source on pushes and pull requests to `main` that af
 
 1. Extract the project. Each module contains its own source files, build settings and instructions for Arduino IDE, Arduino CLI and PlatformIO. Keep each sketch inside its matching folder.
 2. [Build the controller](Master_firmware/ESP8266_Master_firmware/README.md#arduino-ide). The D1 mini is the reference board. The supplied build starts with 12 slots, GPIO4 for SDA, GPIO5 for SCL and the OLED off. These settings can be changed in the web interface.
-3. Program one [ATmega8](Worker_firmware/ATmega8_Worker_firmware/README.md#arduino-ide), [ATmega168](Worker_firmware/ATmega168_Worker_firmware/README.md#arduino-ide) or [ATmega328P](Worker_firmware/ATmega328P_Worker_firmware/README.md#arduino-ide) worker. If the entire bus is already populated and you cannot isolate blank chips, use [fixed slots](Worker_firmware/ATmega8_Worker_firmware/README.md#worker-addresses).
+3. Program one [LGT8F328P](Worker_firmware/LGT8F328P_Worker_firmware/README.md#arduino-ide), [ATmega8](Worker_firmware/ATmega8_Worker_firmware/README.md#arduino-ide), [ATmega168](Worker_firmware/ATmega168_Worker_firmware/README.md#arduino-ide) or [ATmega328P](Worker_firmware/ATmega328P_Worker_firmware/README.md#arduino-ide) worker. If the entire bus is already populated and you cannot isolate blank chips, use [fixed slots](Worker_firmware/ATmega8_Worker_firmware/README.md#worker-addresses).
 4. On first boot, join the **I2C Hydra Miner** access point and open `http://192.168.4.1/settings`. [Set up Wi-Fi and your account](Master_firmware/ESP8266_Master_firmware/README.md#first-boot). The public source ships with blank Wi-Fi and account fields. Start in **Local diagnostics**, verify one worker, then add the rest.
 5. Select **Mining Settings → Mining → Operating mode → Mine in pool** and click **Save and restart**. Check the first accepted share in **Console**.
 
@@ -119,11 +122,15 @@ pio run -e worker168p
 pio run -e worker168_8
 pio run -e worker168p_8
 pio run -e worker328p
+pio run -e worker_lgt8f328p_32
+pio run -e worker_lgt8f328p_16
 ~~~
+
+For the [LGT8F328P](Worker_firmware/LGT8F328P_Worker_firmware/README.md), use LGT8fx Boards 3.4.0 and 1 KB E2PROM. Select divider 1 for 32 MHz or 2 for 16 MHz. Update both the master and worker for identification at 16 MHz.
 
 For AVR targets, select the environment for the MCU fitted to the PCB. The standalone ATmega profiles use USBasp. Uno and Nano profiles upload through the serial bootloader. Match the Nano profile to the installed bootloader before uploading.
 
-The root [configuration](platformio.ini) imports the shared ESP8266 and ESP32 environment definitions and the three AVR configurations. The [ATmega8](Worker_firmware/ATmega8_Worker_firmware/worker_twi.S), [ATmega168 family](Worker_firmware/ATmega168_Worker_firmware/worker_twi.S) and [ATmega328 family](Worker_firmware/ATmega328P_Worker_firmware/worker_twi.S) supply their own assembly entry points. The other root profiles use [platformio/main.cpp](platformio/main.cpp). Each folder can also be opened separately in PlatformIO. Output paths are relative to the directory from which you build.
+The root [configuration](platformio.ini) imports the shared ESP8266 and ESP32 environment definitions and the ATmega and LGT worker configurations. The [ATmega8](Worker_firmware/ATmega8_Worker_firmware/worker_twi.S), [ATmega168 family](Worker_firmware/ATmega168_Worker_firmware/worker_twi.S) and [ATmega328 family](Worker_firmware/ATmega328P_Worker_firmware/worker_twi.S) supply their own assembly entry points. The other root profiles use [platformio/main.cpp](platformio/main.cpp). Each folder can also be opened separately in PlatformIO. Output paths are relative to the directory from which you build.
 
 | Environment | Main setting | Image |
 | --- | --- | --- |

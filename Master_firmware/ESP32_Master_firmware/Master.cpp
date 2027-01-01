@@ -88,7 +88,7 @@ void observeDevice(Worker &w, const Status &s) {
     w.token = 0;
   }
   if (w.model == AvrCatalog::unqueried)
-    w.model = readDeviceInfo(w.address, w.info) ? AvrCatalog::lookup(w.info.signature) : AvrCatalog::unknown;
+    w.model = readDeviceInfo(w.address, w.info) ? AvrCatalog::lookup(w.info) : AvrCatalog::unknown;
 }
 void retry(Worker &w, const char *reason, bool rescan, const FrameWrite *fault = nullptr) {
   char detail[96];
@@ -128,6 +128,37 @@ void ask(Worker &w) {
   }
   setPhase(w, Phase::Job);
 }
+// I2C v1 provides elapsed time and the answer, with no work counter.
+// Use only known worker builds. LGT8F328P shares a signature with ATmega328P.
+bool has328Accounting(const Worker &w) {
+  if (w.model >= AvrCatalog::count || w.limit > Bus::maxNonce) return false;
+  const Bus::DeviceInfo &info = w.info;
+  if (info.protocol != Bus::version || !(info.capabilities & Bus::capDeviceInfo) ||
+      info.signature[0] != 0x1E || info.signature[1] != 0x95 || info.firmware[0] != 1)
+    return false;
+  const uint32_t hz = Bus::read32(info.clockHz);
+  if (w.model == AvrCatalog::lgtProfile)
+    return info.signature[2] == 0x0F && (hz == 16000000UL || hz == 32000000UL) &&
+           info.firmware[1] == 1 && info.firmware[2] == 0;
+  return (hz == 8000000UL || hz == 16000000UL) &&
+         (info.signature[2] == 0x0F || info.signature[2] == 0x14 || info.signature[2] == 0x16) &&
+         info.firmware[1] == 3 && info.firmware[2] == 1;
+}
+
+// Post-result telemetry only. Each completed block accounts for ten
+// attempts. The final partial block is sequential. Complete blocks
+// alternate direction, restarting at each change of decimal width.
+uint32_t reportedAttempts328(uint32_t answer, uint32_t limit) {
+  const uint32_t digit = answer % 10;
+  const uint32_t base = answer - digit;
+  if (limit - base < 9) return answer + 1;
+  static const uint8_t position[10] = {1, 4, 6, 5, 10, 9, 7, 8, 2, 3};
+  const uint32_t first = base >= 10000 ? 10000 : base >= 1000 ? 1000 :
+                         base >= 100 ? 100 : base >= 10 ? 10 : 0;
+  const bool reverse = ((base - first) / 10) % 2 != 0;
+  return base + (reverse ? 11 - position[digit] : position[digit]);
+}
+
 void result(Worker &w, const Status &s) {
   if (s.state != Bus::Found || !s.us || s.nonce > w.limit) {
     retry(w, "Search exhausted or invalid result", true); return;
@@ -137,7 +168,9 @@ void result(Worker &w, const Status &s) {
   uint32_t now = millis();
   w.cycleMs = w.calcUs && w.localSample == local ? now - w.sampleMs : 0;
   w.calcUs = s.us; w.idleMs = s.idle; w.sampleMs = now; w.localSample = local;
-  float hps = (s.nonce + 1) * 1000000.0f / s.us;
+  const bool account328 = has328Accounting(w);
+  const uint32_t attempts = account328 ? reportedAttempts328(s.nonce, w.limit) : s.nonce + 1;
+  const float hps = attempts * 1000000.0f / s.us;
   w.lastHps = hps;
   w.incident = nullptr;
   Serial.printf("W%02u %s nonce=%lu calc=%lu ms i2c_and_compute=%lu ms avr_idle=%lu ms H/s=%.1f\n",
@@ -156,8 +189,9 @@ void result(Worker &w, const Status &s) {
   char rig[rigNameCapacity];
   makePoolName(number(w) - 1, rig);
   char msg[144];
+  const double poolHps = account328 ? double(hps) : s.nonce * 1000000.0 / s.us;
   int n = snprintf(msg, sizeof(msg), "%lu,%.2f,DuinoI2C-M8 " MASTER_VERSION ",%s,DUCOID%02X%02X%02X%02X%02X%02X08%02X\n",
-                   (unsigned long)s.nonce, s.nonce * 1000000.0 / s.us, rig,
+                   (unsigned long)s.nonce, poolHps, rig,
                    controllerMac[0], controllerMac[1], controllerMac[2], controllerMac[3],
                    controllerMac[4], controllerMac[5], w.address);
   if (n < 0 || size_t(n) >= sizeof(msg) || !w.socket.sendText(msg)) {
