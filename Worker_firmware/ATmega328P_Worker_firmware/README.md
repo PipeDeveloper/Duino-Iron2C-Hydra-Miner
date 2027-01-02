@@ -109,24 +109,24 @@ Replace `variant=modelP` in both commands with `variant=modelNonP` for the ATmeg
 
 ## PlatformIO
 
-Open the repository root or this sketch directory and select **Project Tasks → environment → General → Build**. Both projects use [boards.ini](boards.ini). The standalone default is `worker328p`. The repository default remains the ESP8266 master.
+Open the repository root or this sketch directory and select **Project Tasks → environment → General → Build**. Both projects use [boards.ini](boards.ini). The standalone default is `worker_atmega328p_16`. The repository default remains the ESP8266 master.
 
 | Hardware | 16 MHz | 8 MHz | Upload | Watchdog |
 | --- | --- | --- | --- | --- |
-| ATmega328P / 328PA | `worker328p` | `worker328p_8` | USBasp | 4 s |
-| ATmega328 / 328A | `worker328` | `worker328_8` | USBasp | 4 s |
-| ATmega328PB | `worker328pb` | `worker328pb_8` | USBasp | 4 s |
-| Uno R3 / Nano Optiboot | `worker_uno` / `worker_nano` | — | USB serial | 4 s |
-| Nano Old Bootloader | `worker_nano_old` | — | USB serial | Off |
+| ATmega328P / 328PA | `worker_atmega328p_16` | `worker_atmega328p_8` | USBasp | 4 s |
+| ATmega328 / 328A | `worker_atmega328_16` | `worker_atmega328_8` | USBasp | 4 s |
+| ATmega328PB | `worker_atmega328pb_16` | `worker_atmega328pb_8` | USBasp | 4 s |
+| Uno R3 / Nano Optiboot | `worker_atmega328p_16_uno` / `worker_atmega328p_16_nano` | — | USB serial | 4 s |
+| Nano Old Bootloader | `worker_atmega328p_16_nano_old` | — | USB serial | Off |
 
 ~~~sh
 # ATmega328P / 328PA, external 16 MHz (default)
-pio run -e worker328p
-pio run -e worker328p -t upload
+pio run -e worker_atmega328p_16
+pio run -e worker_atmega328p_16 -t upload
 
 # ATmega328P / 328PA, internal 8 MHz
-pio run -e worker328p_8
-pio run -e worker328p_8 -t upload
+pio run -e worker_atmega328p_8
+pio run -e worker_atmega328p_8 -t upload
 ~~~
 
 For a serial board, use its environment and append `--upload-port COM7` to the upload command. Replace `COM7` with the actual port.

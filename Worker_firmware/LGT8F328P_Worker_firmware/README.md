@@ -110,7 +110,7 @@ pio run -e worker_lgt8f328p_16
 pio run -e worker_lgt8f328p_16 -t upload --upload-port COM6
 ~~~
 
-The standalone `simavr_check` target uses a 16 MHz ATmega328P fallback. It cannot validate LGT-specific watchdog timing, flash mapping or E2PROM behavior. Do not upload it to an LGT board.
+The standalone `test_lgt8f328p_simavr` target uses a 16 MHz ATmega328P fallback. It cannot validate LGT-specific watchdog timing, flash mapping or E2PROM behavior. Do not upload it to an LGT board.
 
 ## Performance
 

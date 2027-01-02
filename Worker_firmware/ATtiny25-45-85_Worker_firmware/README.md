@@ -71,27 +71,31 @@ For a new chip or a deliberate fuse change, apply the selected settings through 
 
 ## Arduino CLI
 
-Run the commands from this sketch directory with ATTinyCore installed. List the available board IDs, then inspect the chip and clock options for your installed version.
+Run these commands from the sketch directory with ATTinyCore 1.5.2 installed. Select the fully qualified board name (FQBN) for the chip and PLL clock. The [Arduino CLI workflow](../../.github/workflows/arduino-build.yml) uses these same six profiles.
+
+| MCU | Clock | FQBN |
+| --- | --- | --- |
+| ATtiny25 | 16 MHz | `ATTinyCore:avr:attinyx5:chip=25,clock=16pll,LTO=enable` |
+| ATtiny25 | 16.5 MHz | `ATTinyCore:avr:attinyx5:chip=25,clock=165pll,LTO=enable` |
+| ATtiny45 | 16 MHz | `ATTinyCore:avr:attinyx5:chip=45,clock=16pll,LTO=enable` |
+| ATtiny45 | 16.5 MHz | `ATTinyCore:avr:attinyx5:chip=45,clock=165pll,LTO=enable` |
+| ATtiny85 | 16 MHz | `ATTinyCore:avr:attinyx5:chip=85,clock=16pll,LTO=enable` |
+| ATtiny85 | 16.5 MHz | `ATTinyCore:avr:attinyx5:chip=85,clock=165pll,LTO=enable` |
+
+For example, compile and upload the default ATtiny85 profile at 16 MHz with USBasp. For a different chip or clock, replace the FQBN in **both** commands and rebuild before uploading.
 
 ~~~sh
-arduino-cli board listall ATtiny
-arduino-cli board details --fqbn "<board-id>"
-~~~
-
-Replace `<full-fqbn>` with the board ID and the selected chip, clock, LTO and bootloader options. The example uses USBasp. Keep the same board settings for both commands.
-
-~~~sh
-arduino-cli compile --fqbn "<full-fqbn>" --output-dir build/isp .
-arduino-cli upload --fqbn "<full-fqbn>" --programmer usbasp --input-dir build/isp .
+arduino-cli compile --fqbn ATTinyCore:avr:attinyx5:chip=85,clock=16pll,LTO=enable --output-dir build/isp .
+arduino-cli upload --fqbn ATTinyCore:avr:attinyx5:chip=85,clock=16pll,LTO=enable --programmer usbasp --input-dir build/isp .
 ~~~
 
 ## PlatformIO
 
-Open this sketch folder as a standalone PlatformIO project. All six profiles in [boards.ini](boards.ini) use `platformio/atmelavr@5.1.0` and USBasp. In **Project Tasks**, select the [environment for your chip and clock](#before-compiling), then choose **General → Build** or **Upload**.
+Open the [repository root](../../platformio.ini) or this sketch folder in PlatformIO. All six profiles in [boards.ini](boards.ini) use `platformio/atmelavr@5.1.0` and USBasp. In **Project Tasks**, select the [environment for your chip and clock](#before-compiling), then choose **General → Build** or **Upload**.
 
-The [standalone project](platformio.ini) defaults to **ATtiny85 at 16 MHz** (`worker_attiny85_16`). From this folder, build the default profile with `pio run`. From the repository root, select the worker directory with `pio run -d Worker_firmware/ATtiny25-45-85_Worker_firmware -e worker_attiny85_16`.
+The [standalone project](platformio.ini) defaults to **ATtiny85 at 16 MHz** (`worker_attiny85_16`). From this folder, build the default profile with `pio run`. The root defaults to `master_esp8266_wemos_d1_mini`, so specify a worker with `-e`.
 
-For example, the following commands build and upload the 16 MHz ATtiny85 profile from this sketch folder.
+For example, the following commands build and upload the 16 MHz ATtiny85 profile from either directory.
 
 ~~~sh
 pio run -e worker_attiny85_16
@@ -102,7 +106,7 @@ Choose an environment ending in `_16` for 16 MHz or `_16m5` for 16.5 MHz. Both s
 
 GitHub Actions builds all six profiles with PlatformIO and Arduino CLI (ATTinyCore 1.5.2). Arduino CLI uses `clock=16pll` or `clock=165pll` and `LTO=enable`. These checks compile and link the firmware without programming hardware.
 
-The standalone `simavr_check` environment targets an ATmega328P with TWI. It cannot validate the ATtiny USI peripheral.
+The standalone `test_attinyx5_simavr` environment targets an ATmega328P with TWI. It cannot validate the ATtiny USI peripheral.
 
 ## Performance
 

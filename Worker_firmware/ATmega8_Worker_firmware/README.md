@@ -98,10 +98,9 @@ Open the [repository root](../../platformio.ini) or the [worker folder](platform
 | Environment | Clock | Selection |
 | --- | --- | --- |
 | `worker_atmega8_16` | 16 MHz external | Default in this worker folder |
-| `worker` | 16 MHz external | Alias for existing scripts and CI |
 | `worker_atmega8_8` | 8 MHz internal | Select explicitly |
 
-From the root, always select a worker environment. The root default is the `wemos_d1_mini` master. Use one pair of commands for the installed clock.
+From the root, always select a worker environment. The root default is the `master_esp8266_wemos_d1_mini` master. Use one pair of commands for the installed clock.
 
 ~~~sh
 # External 16 MHz
@@ -181,6 +180,6 @@ Write `05 1B` (opcode and CRC), send STOP or a repeated START, then read 13 byte
 | [duco_hash_mega8.S](duco_hash_mega8.S) | ATmega8 job processing engine |
 | [Bus.h](Bus.h) | Command IDs, wire layout, slot mapping and CRC-8 definitions |
 | [platformio.ini](platformio.ini) | Standalone project, default profile and source filter |
-| [boards.ini](boards.ini) | Shared 16 MHz and 8 MHz profiles and the `worker` alias |
+| [boards.ini](boards.ini) | Shared 16 MHz and 8 MHz profiles |
 
 [ESP8266 master guide](../../Master_firmware/ESP8266_Master_firmware/README.md) · [ESP32 master guide](../../Master_firmware/ESP32_Master_firmware/README.md) · [Upstream Duino-Coin license](../../LICENSE-Duino-Coin.txt)

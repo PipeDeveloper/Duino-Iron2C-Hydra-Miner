@@ -45,6 +45,30 @@ jobs:
             core: 'esp8266:esp8266@3.1.2'
             fqbn: 'esp8266:esp8266:generic:eesz=4M1M,FlashMode=dio,FlashFreq=40,xtal=80,led=2'
             sketch: Master_firmware/ESP8266_Master_firmware
+          - target: 'ESP32 DOIT DevKit V1'
+            core: 'esp32:esp32@3.3.12'
+            fqbn: 'esp32:esp32:esp32doit-devkit-v1'
+            sketch: Master_firmware/ESP32_Master_firmware
+          - target: 'ESP32 WROOM-32'
+            core: 'esp32:esp32@3.3.12'
+            fqbn: 'esp32:esp32:esp32:PartitionScheme=min_spiffs,FlashSize=4M'
+            sketch: Master_firmware/ESP32_Master_firmware
+          - target: 'ESP32 NodeMCU-32S'
+            core: 'esp32:esp32@3.3.12'
+            fqbn: 'esp32:esp32:nodemcu-32s'
+            sketch: Master_firmware/ESP32_Master_firmware
+          - target: 'ESP32-S2 Saola-1'
+            core: 'esp32:esp32@3.3.12'
+            fqbn: 'esp32:esp32:esp32s2:PartitionScheme=min_spiffs,FlashSize=4M'
+            sketch: Master_firmware/ESP32_Master_firmware
+          - target: 'ESP32-S3 DevKitC-1 N8'
+            core: 'esp32:esp32@3.3.12'
+            fqbn: 'esp32:esp32:esp32s3:PartitionScheme=min_spiffs,FlashSize=8M'
+            sketch: Master_firmware/ESP32_Master_firmware
+          - target: 'ESP32-C3 DevKitM-1'
+            core: 'esp32:esp32@3.3.12'
+            fqbn: 'esp32:esp32:esp32c3:PartitionScheme=min_spiffs,FlashSize=4M'
+            sketch: Master_firmware/ESP32_Master_firmware
           - target: 'ATmega8 16 MHz UART'
             core: 'MiniCore:avr@3.1.3'
             fqbn: 'MiniCore:avr:8:clock=16MHz_external,bootloader=uart0,eeprom=keep,LTO=Os_flto'
@@ -155,6 +179,7 @@ jobs:
           CORE: ${{ matrix.core }}
         run: |
           case "$CORE" in
+            esp32:*) index=https://espressif.github.io/arduino-esp32/package_esp32_index.json ;;
             esp8266:*) index=https://arduino.esp8266.com/stable/package_esp8266com_index.json ;;
             lgt8fx:*) index=https://raw.githubusercontent.com/dbuezas/lgt8fx/master/package_lgt8fx_index.json ;;
             MiniCore:*) index=https://mcudude.github.io/MiniCore/package_MCUdude_MiniCore_index.json ;;

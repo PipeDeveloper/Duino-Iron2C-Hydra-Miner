@@ -37,28 +37,34 @@ jobs:
       fail-fast: false
       matrix:
         environment:
-          - wemos_d1_mini
-          - wemos_d1_r2
-          - nodemcu_v1
-          - nodemcu_v2
-          - esp12e
-          - esp12f
-          - generic_esp8266_4mb
-          - worker  # ATmega8 at 16 MHz (alias of worker_atmega8_16)
+          - master_esp8266_wemos_d1_mini
+          - master_esp8266_wemos_d1_r2
+          - master_esp8266_nodemcu_v1
+          - master_esp8266_nodemcu_v2
+          - master_esp8266_esp12e
+          - master_esp8266_esp12f
+          - master_esp8266_generic_4mb
+          - master_esp32_devkit_v1
+          - master_esp32_wroom
+          - master_esp32_nodemcu_32s
+          - master_esp32_s2_saola_1
+          - master_esp32_s3_devkitc_1
+          - master_esp32_c3_devkitm_1
+          - worker_atmega8_16
           - worker_atmega8_8
-          - worker168
-          - worker168p
-          - worker168_8
-          - worker168p_8
-          - worker328p
-          - worker328
-          - worker328pb
-          - worker328p_8
-          - worker328_8
-          - worker328pb_8
-          - worker_uno
-          - worker_nano
-          - worker_nano_old
+          - worker_atmega168_16
+          - worker_atmega168p_16
+          - worker_atmega168_8
+          - worker_atmega168p_8
+          - worker_atmega328p_16
+          - worker_atmega328_16
+          - worker_atmega328pb_16
+          - worker_atmega328p_8
+          - worker_atmega328_8
+          - worker_atmega328pb_8
+          - worker_atmega328p_16_uno
+          - worker_atmega328p_16_nano
+          - worker_atmega328p_16_nano_old
           - worker_lgt8f328p_32
           - worker_lgt8f328p_16
           - worker_attiny25_16
@@ -88,11 +94,7 @@ jobs:
         env:
           TARGET: ${{ matrix.environment }}
         run: |
-          project_dir=.
-          if [[ "$TARGET" == worker_attiny* ]]; then
-            project_dir=Worker_firmware/ATtiny25-45-85_Worker_firmware
-          fi
-          pio run --project-dir "$project_dir" --environment "$TARGET" | tee "$RUNNER_TEMP/build.log"
+          pio run --environment "$TARGET" | tee "$RUNNER_TEMP/build.log"
           {
             echo "### $TARGET"
             echo '```text'
@@ -100,26 +102,29 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Check ATmega328 watchdog selection
-        if: startsWith(matrix.environment, 'worker328') || matrix.environment == 'worker_uno' || startsWith(matrix.environment, 'worker_nano')
+        if: startsWith(matrix.environment, 'worker_atmega328')
         shell: bash
         env:
           TARGET: ${{ matrix.environment }}
         run: |
           case "$TARGET" in
-            worker_nano_old) expected=off ;;
-            worker328*|worker_uno|worker_nano) expected=4s ;;
+            worker_atmega328p_16_nano_old) expected=off ;;
+            worker_atmega328*) expected=4s ;;
             *) echo "Missing watchdog policy for $TARGET" >&2; exit 1 ;;
           esac
           readelf -sW ".pio/build/$TARGET/firmware.elf" | grep -E "[[:space:]]hydra_wdt_${expected}$"
           echo "ATmega328 watchdog policy: $expected" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Check standalone LGT build and both application images
-        if: startsWith(matrix.environment, 'worker_lgt8f328p_')
+      - name: Check standalone ATtiny and LGT builds and both application images
+        if: startsWith(matrix.environment, 'worker_lgt8f328p_') || startsWith(matrix.environment, 'worker_attiny')
         shell: bash
         env:
           TARGET: ${{ matrix.environment }}
         run: |
-          worker=Worker_firmware/LGT8F328P_Worker_firmware
+          case "$TARGET" in
+            worker_attiny*) worker=Worker_firmware/ATtiny25-45-85_Worker_firmware ;;
+            worker_lgt8f328p_*) worker=Worker_firmware/LGT8F328P_Worker_firmware ;;
+          esac
           pio run --project-dir "$worker" --environment "$TARGET"
           test -s "$worker/.pio/build/$TARGET/firmware.hex"
           test -s ".pio/build/$TARGET/firmware.hex"

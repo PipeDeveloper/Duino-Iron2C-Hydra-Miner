@@ -113,29 +113,29 @@ Open the [repository root](../../platformio.ini) or the [worker folder](platform
 
 | Environment | Clock | Selection |
 | --- | --- | --- |
-| `worker168p` | 16 MHz external | ATmega168P / 168PA, default in this folder |
-| `worker168` | 16 MHz external | ATmega168 / 168A |
-| `worker168p_8` | 8 MHz internal | ATmega168P / 168PA |
-| `worker168_8` | 8 MHz internal | ATmega168 / 168A |
+| `worker_atmega168p_16` | 16 MHz external | ATmega168P / 168PA, default in this folder |
+| `worker_atmega168_16` | 16 MHz external | ATmega168 / 168A |
+| `worker_atmega168p_8` | 8 MHz internal | ATmega168P / 168PA |
+| `worker_atmega168_8` | 8 MHz internal | ATmega168 / 168A |
 
-From the root, always select a worker environment. The root default is the `wemos_d1_mini` master. Choose one pair of commands for your chip and oscillator.
+From the root, always select a worker environment. The root default is the `master_esp8266_wemos_d1_mini` master. Choose one pair of commands for your chip and oscillator.
 
 ~~~sh
 # ATmega168P / 168PA @ 16 MHz external (default)
-pio run -e worker168p
-pio run -e worker168p -t upload
+pio run -e worker_atmega168p_16
+pio run -e worker_atmega168p_16 -t upload
 
 # ATmega168 / 168A @ 16 MHz external
-pio run -e worker168
-pio run -e worker168 -t upload
+pio run -e worker_atmega168_16
+pio run -e worker_atmega168_16 -t upload
 
 # ATmega168P / 168PA @ 8 MHz internal RC
-pio run -e worker168p_8
-pio run -e worker168p_8 -t upload
+pio run -e worker_atmega168p_8
+pio run -e worker_atmega168p_8 -t upload
 
 # ATmega168 / 168A @ 8 MHz internal RC
-pio run -e worker168_8
-pio run -e worker168_8 -t upload
+pio run -e worker_atmega168_8
+pio run -e worker_atmega168_8 -t upload
 ~~~
 
 The build sets `F_CPU`. Configure the oscillator and fuses separately. Both project files select `worker_twi.S` and `duco_hash_mega168.S`. The worker provides its own `main()` and interrupt handlers.

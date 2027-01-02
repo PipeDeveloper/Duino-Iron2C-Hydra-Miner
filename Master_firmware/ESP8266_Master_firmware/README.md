@@ -4,19 +4,19 @@
 
 This folder builds the Wi-Fi controller, pool client, dashboard and browser updater. It contains all project source files needed for every supported ESP8266 profile. You can copy this folder alone, keeping [ESP8266_Master_firmware.ino](ESP8266_Master_firmware.ino) beside its headers and C++ files, including the src/boards directory.
 
-[Arduino IDE](#arduino-ide) · [Arduino CLI](#arduino-cli) · [PlatformIO](#platformio) · [First boot](#first-boot) · [Browser update](#browser-update) · [Project overview](../../README.md)
+[Supported boards](#supported-boards) · [Arduino IDE](#arduino-ide) · [Arduino CLI](#arduino-cli) · [PlatformIO](#platformio) · [First boot](#first-boot) · [Browser update](#browser-update) · [Project overview](../../README.md)
 
 ## Supported boards
 
 | Physical hardware (4 MB) | Arduino IDE selection (Core 3.1.2) | PlatformIO environment | PlatformIO board ID |
 | --- | --- | --- | --- |
-| LOLIN (WEMOS) D1 mini, reference | LOLIN(WEMOS) D1 R2 & mini | `wemos_d1_mini` (default) | `d1_mini` |
-| LOLIN (WEMOS) D1 R2 | LOLIN(WEMOS) D1 R2 & mini | `wemos_d1_r2` | `d1_mini` |
-| NodeMCU 1.0 (ESP-12E Module) | NodeMCU 1.0 (ESP-12E Module) | `nodemcu_v1` | `nodemcuv2` |
-| NodeMCU V2 (1.0 layout) | NodeMCU 1.0 (ESP-12E Module) | `nodemcu_v2` | `nodemcuv2` |
-| ESP-12E | Generic ESP8266 Module | `esp12e` | `esp12e` |
-| ESP-12F | Generic ESP8266 Module | `esp12f` | `esp12e` |
-| Generic ESP8266 module with 4 MB | Generic ESP8266 Module | `generic_esp8266_4mb` | `esp12e` with the Generic variant |
+| LOLIN (WEMOS) D1 mini, reference | LOLIN(WEMOS) D1 R2 & mini | `master_esp8266_wemos_d1_mini` (default) | `d1_mini` |
+| LOLIN (WEMOS) D1 R2 | LOLIN(WEMOS) D1 R2 & mini | `master_esp8266_wemos_d1_r2` | `d1_mini` |
+| NodeMCU 1.0 (ESP-12E Module) | NodeMCU 1.0 (ESP-12E Module) | `master_esp8266_nodemcu_v1` | `nodemcuv2` |
+| NodeMCU V2 (1.0 layout) | NodeMCU 1.0 (ESP-12E Module) | `master_esp8266_nodemcu_v2` | `nodemcuv2` |
+| ESP-12E | Generic ESP8266 Module | `master_esp8266_esp12e` | `esp12e` |
+| ESP-12F | Generic ESP8266 Module | `master_esp8266_esp12f` | `esp12e` |
+| Generic ESP8266 module with 4 MB | Generic ESP8266 Module | `master_esp8266_generic_4mb` | `esp12e` with the Generic variant |
 
 The board menu or build environment selects the profile at compile time. D1 R2 and mini share one definition. Both NodeMCU environments target the 1.0 design. PlatformIO's `d1` and `nodemcu` IDs refer to the older D1 R1 and NodeMCU 0.9. ESP-12F and Generic use the registered ESP-12E 4 MB manifest. The Generic environment selects the core's Generic variant and board macro. Arduino IDE uses the Generic profile for bare modules. The serial banner and **Settings → Information → Board profile** report the selected build family.
 
@@ -26,7 +26,7 @@ The board menu or build environment selects the profile at compile time. D1 R2 a
 
 - Use a supported 4 MB ESP8266. The Wemos D1 mini is the reference board. With factory settings, connect **D2 / GPIO4** to SDA, **D1 / GPIO5** to SCL and share ground with the workers. Keep bus levels compatible with the 3.3 V GPIOs. The default bus speed is 100 kHz.
 - [Config.h](Config.h) sets the initial `DEFAULT_WORKER_COUNT` to 12. Use the web interface to change the count from 1 to 36 after flashing.
-- Leave the Wi-Fi and account defaults empty. Enter your private settings in the browser after flashing. When upgrading a 12-worker board from 0.3.4, 0.3.5 or 0.3.6, keep the same 4 MB / 1 MB filesystem layout and the existing ATmega8 firmware.
+- Leave the Wi-Fi and account defaults empty. Enter your private settings in the browser after flashing. Keep the 4 MB flash layout with 1 MB for LittleFS when updating.
 
 > **Network access.** The setup access point is open by default. Anyone who can reach the HTTP dashboard can change the configuration or install firmware. Use a trusted, isolated network and keep the dashboard off the public Internet. Settings are stored in the controller flash. The pool selector uses HTTPS and mining sessions use plain TCP.
 
@@ -74,15 +74,15 @@ The browser updater also accepts `build/wemos/ESP8266_Master_firmware.ino.bin`.
 
 ## PlatformIO
 
-Open this sketch directory or the repository root in PlatformIO IDE. In **Project Tasks**, expand an environment from the board table and select **General → Build** or **Upload**. Both project entry points default to `wemos_d1_mini`. Replace the environment and serial port in these examples as needed.
+Open this sketch directory or the repository root in PlatformIO IDE. In **Project Tasks**, expand an environment from the board table and select **General → Build** or **Upload**. Both project entry points default to `master_esp8266_wemos_d1_mini`. Replace the environment and serial port in these examples as needed.
 
 ~~~sh
-pio run -e wemos_d1_mini
-pio run -e wemos_d1_mini -t upload --upload-port COM5
+pio run -e master_esp8266_wemos_d1_mini
+pio run -e master_esp8266_wemos_d1_mini -t upload --upload-port COM5
 pio device monitor --port COM5 --baud 115200
 ~~~
 
-For another board, use the same environment for both commands. For example, `pio run -e esp12f` compiles the ESP-12F master, and `pio run -e esp12f -t upload` programs it via the configured serial port. The worker targets are listed in the [AVR build guide](../../Worker_firmware/README.md).
+For another board, use the same environment for both commands. For example, `pio run -e master_esp8266_esp12f` compiles the ESP-12F master, and `pio run -e master_esp8266_esp12f -t upload` programs it via the configured serial port. The worker targets are listed in the [worker build guide](../../Worker_firmware/README.md).
 
 The image for the browser updater is `.pio/build/<environment>/firmware.bin`. The master's [platformio.ini](platformio.ini) inherits one common configuration from [boards.ini](boards.ini). Both entry points use the same seven environments, ArduinoJson 7.4.3, Espressif 8266 platform 4.2.1, 80 MHz CPU, 40 MHz DIO flash, LittleFS and `eagle.flash.4m1m.ld`. Select **Upload** for an application update. Uploading a filesystem image overwrites the saved settings.
 
@@ -94,7 +94,7 @@ The image for the browser updater is `.pio/build/<environment>/firmware.bin`. Th
 4. Open **Mining Settings**. Enter the Duino-Coin account, optional mining key, operating mode and worker aliases. Choose **Save and restart**.
 5. Open **Other Settings** to configure the OLED. Each save applies the selected section and restarts the controller. Save a section before editing another if you want to keep both changes.
 
-For a new installation the security selector defaults to WPA2-PSK. Choose **WPA/WPA2-PSK** for an older router. Previously configured devices migrate with WPA compatibility. For an open access point select the open-network checkbox. The supplied ESP8266 core uses 2.4 GHz WPA/WPA2 personal networks.
+For a new installation the security selector defaults to WPA2-PSK. Choose **WPA/WPA2-PSK** for an older router. For an open access point select the open-network checkbox. The supplied ESP8266 core uses 2.4 GHz WPA/WPA2 personal networks.
 
 Under **Advanced options**, choose DHCP or manual IPv4. In manual mode enter a host address, contiguous subnet mask and a distinct gateway in the same subnet. Optional DNS servers support pool discovery and time synchronization. An empty primary DNS uses the gateway. **Save and apply network** saves the network fields and restarts the controller. Open its new address after reconnecting. Use **Save and restart** to apply the current section.
 
@@ -102,44 +102,46 @@ Under **Wi-Fi Access Point**, set the AP SSID (up to 32 bytes), gateway address 
 
 Valid LittleFS settings take priority over the defaults at startup. Empty password fields retain saved keys. Use the checkboxes to remove them. Under **Network Configuration → Wi-Fi Access Point**, enable **Always Active** and choose **Save and apply network** to keep the setup AP available alongside the router. The default is off. With an empty router SSID the AP starts immediately. With a configured SSID it opens after 30 seconds offline and closes once the router connection returns. The station attempts to connect at boot or on loss of an established connection and retries at 60-second intervals. An ongoing Wi-Fi scan postpones the next retry. Clearing the router SSID and applying the network settings removes the saved station credentials.
 
-## Information and maintenance
+## Settings and hardware
+
+### Information and maintenance
 
 Open **Settings → Information** to view board and memory details, Wi-Fi station and access point status, the OLED and the I²C devices detected by the controller. **Refresh** reads a new status snapshot and leaves any edits in other sections intact. Inventory covers enabled workers and the configured OLED. Worker names, models, firmware and configured clock frequencies come from the existing bus cache.
 
 Under **Reboot & Restore**, choose **Reboot** to restart with the saved settings. **Restore** asks for confirmation, saves the same defaults used on first boot and restarts. This resets the controller network, hostname, pool account, rig, worker slots, aliases and display configuration. Each AVR retains its EEPROM address. For the distributed defaults, join the open **I2C Hydra Miner** network and visit 192.168.4.1. Custom builds restore their compiled defaults.
 
-## I2C bus pins
+### I2C bus pins
 
 In **General Settings → I²C bus pins**, choose the data pin (SDA) and clock pin (SCL) wired to the bus. Each selector shows native GPIO numbers. The D1 and NodeMCU profiles also display the board pin labels. Available pins are D1 / GPIO5, D2 / GPIO4, D5 / GPIO14, D6 / GPIO12 and D7 / GPIO13. Select a different pin for each signal and click **Save and restart**. The workers and optional OLED use the same pair. **Settings → Information → I²C devices** and the startup serial message show the active assignment.
 
-New installations and factory restore use GPIO4 for SDA and GPIO5 for SCL. An upgrade from 0.5.7 reads the saved GPIO pair and all other settings from the existing LittleFS file, including non-default pins. Files that predate pin selection receive GPIO4/5. Saving settings writes the new format.
+New installations and factory restore use GPIO4 for SDA and GPIO5 for SCL. A valid GPIO pair saved in LittleFS takes priority on subsequent boots.
 
-## Built-in LED
+### Built-in LED
 
-Under **General Settings**, select **Enable built-in LED** and save to use the master LED as a Wi-Fi station indicator. It lights while connected to the router and turns off after disconnection. It is disabled on a new installation or upgrade. Choose this option on a bare module only if an LED is fitted.
+Under **General Settings**, select **Enable built-in LED** and save to use the master LED as a Wi-Fi station indicator. It lights while connected to the router and turns off after disconnection. It is disabled by default. Choose this option on a bare module only if an LED is fitted.
 
 D1 boards use active-low GPIO2. NodeMCU uses the core's built-in LED (GPIO2 by default, GPIO16 when selected in the Arduino board menu). For a bare ESP-12E/F or Generic module, GPIO2 is the default assumption when enabled. In Arduino IDE select the actual **Builtin Led** pin if that menu is available. For a custom carrier, set the pin and polarity in the [module profile](src/boards/Module.h), or set the pin to `-1` for a carrier without an LED. Serial, flash and active I²C pins are reserved. When disabled, the firmware leaves the LED GPIO alone.
 
-## Worker identification
+### Worker identification
 
-Install worker 0.4.0 to display its MCU and firmware in the dashboard. The controller makes one identification attempt after a valid mining status confirms presence. An observed I²C disconnect or worker reset permits a fresh attempt. Pool reconnects, job completion and dashboard refreshes reuse the cached result. A missing response, legacy status prefix, wrong byte count, unsupported protocol or bad CRC leaves identification unavailable and mining continues. A valid response with an unlisted signature still supplies the firmware version.
+Use the [firmware for your worker](../../Worker_firmware/README.md). The dashboard reads the model and firmware from the cached `GET_DEVICE_INFO` reply. The controller makes one identification attempt after a valid mining status confirms presence. An observed I²C disconnect or worker reset permits a fresh attempt. Pool reconnects, job completion and dashboard refreshes reuse the cached result. A missing response, legacy status prefix, wrong byte count, unsupported protocol or bad CRC leaves identification unavailable and mining continues. A valid response with an unlisted signature still supplies the firmware version.
 
 Each enabled slot caches the signature, configured clock, firmware triple, protocol, capabilities and catalog index. The existing worker row in the status API appends model and firmware at indexes 14 and 15. An unavailable value is JSON null. The dashboard displays **Unknown AVR** for a connected worker with an unknown model and a dash for missing firmware.
 
 [AvrCatalog.h](AvrCatalog.h) groups devices with identical signatures. Entries were checked against the device headers in the Atmel AVR-GCC 7.3.0 toolchain distributed with Arduino. The PB series has distinct signatures; see Microchip’s [48/88/168 migration table](https://onlinedocs.microchip.com/oxy/GUID-EDDC5F14-E7DB-4996-8AE5-E37AE12FEF7F-en-US-2/GUID-9962F7AD-84C2-4AB8-ACA4-8AAF009AD788.html) and [328 series signature table](https://onlinedocs.microchip.com/oxy/GUID-CBDC1838-0100-4F26-A45A-134958193C3B-en-US-4/GUID-5A8FB4BC-BC6B-47F2-AACE-6B6B107D5E8A.html).
 
-## Worker slots
+### Worker slots
 
 1. Under **Settings → Mining Settings → Workers**, enter the **Rig Name** (default `I2C-Hydra`) used as the prefix in each pool worker ID and set **Worker count** to the highest physical slot number. For W01–W12 leave 12 selected. For W01–W36 select 36.
 2. Turn off unused slots. Each switch preserves its slot address and saved alias. Disabling W05 leaves W06 at `0x15`. Reducing the count hides higher slots and preserves their saved switches and aliases. You can disable all slots for maintenance.
 3. Check the active count and the preview of each pool name. Enabled aliases must be unique. Select **Save and restart**.
 4. In **Local diagnostics**, check every expected slot. In **Mine in pool**, follow the color-coded terminal and the free heap in the 30-second summaries. The worker filter follows the physical slot number even with gaps.
 
-The scheduler polls enabled slots only. The serial `scan` command still checks all 36 addresses and `0x30` for diagnostics. Setting the count cannot reprogram an AVR. See [worker addresses](../../Worker_firmware/ATmega8_Worker_firmware/README.md#worker-addresses) before adding chips, especially W33–W36. Worker 0.2.5 remains usable on W01–W12. Higher slots require worker 0.3.0 or later.
+The scheduler polls enabled slots only. The serial `scan` command still checks all 36 addresses and `0x30` for diagnostics. Setting the count cannot reprogram an AVR. Follow the [address instructions for the installed worker](../../Worker_firmware/README.md). W01–W32 use `0x10`–`0x2F`. W33–W36 use `0x31`–`0x34`. Address `0x30` is reserved for unassigned workers.
 
 The controller allocates worker state only for enabled slots. Each mining worker uses one TCP session. On the ESP8266, available heap, network load and the pool can limit simultaneous sessions. The master defers new connections below 9,000 bytes of free heap. The worker result polling interval is 40 ms through 12 active slots and 6 ms per active slot above 12. Expand in small groups and check for resource errors, missed workers, bus recoveries and restarts. The 36-slot setting has been tested in software only.
 
-## OLED display
+### OLED display
 
 Use a 0.96-inch **SSD1306, 128 × 64, I²C** module. Connect the display to the same SDA and SCL as the workers (D2 and D1 by default) and share ground. Use a module rated for 3.3 V, power it from 3V3 and check that its pull-ups keep SDA and SCL at 3.3 V. Check pin labels before connecting. Other controllers and 128 × 32 panels require a different driver.
 
@@ -158,36 +160,21 @@ The 128 × 64 layout reserves two lines per network. STA:, IP:, AP: and IP: use 
 
 Set **Refresh interval** to 1, 2, 3, 4 or 5 seconds. The default is 5 seconds. It excludes missing workers, write errors and samples older than 60 seconds. With no usable results it displays `--`. The driver builds one 128-byte page at a time and interleaves 32-byte display transfers with AVR work. If the display does not acknowledge, check the selected address and module type. The driver retries at the next snapshot.
 
-## Language and compatibility
+### Language and compatibility
 
 Choose **English** or **Español** on Dashboard, Console, Settings or Firmware Update. A new browser starts in English regardless of its system language. The selection applies immediately, including to existing console rows. The browser stores `duco.language` per origin. IP addresses, the setup AP and `i2c-hydra-miner.local` have separate preferences.
 
 The [shared script](web/ui.js) and [Spanish dictionary](web/es.json) are embedded in ESP8266 program flash. The browser requests `/es.json` only when Spanish is selected. Both assets use a firmware version in their URL for caching. There is no translation service, filesystem upload, device reboot or flash settings write for a language change. If the dictionary fails to load, the English UI stays usable. Select Spanish again to retry.
 
-The old paths `/configuracion` and `/consola` remain available alongside `/settings` and `/console`. The dashboard request `/api/estado` returns active slots. Each worker row retains the first 12 fields and adds the physical slot number at index 12 and the saved enable flag at index 13. Use `/api/estado?settings=1` for all 36 slots. The top-level fields `slots`, `enabled`, `oled` and `oledReady` report the slot limit, active count, display address (zero when disabled) and display status.
+The aliases `/configuracion` and `/consola` are available alongside `/settings` and `/console`. The dashboard request `/api/estado` returns active slots. Each worker row retains the first 12 fields and adds the physical slot number at index 12 and the saved enable flag at index 13. Use `/api/estado?settings=1` for all 36 slots. The top-level fields `slots`, `enabled`, `oled` and `oledReady` report the slot limit, active count, display address (zero when disabled) and display status.
 
-Settings from 0.4.0 retain the worker switches and aliases, and migrate to DHCP and a five-second OLED interval. Earlier 12-slot settings are also supported. The old file stays intact until you save. Earlier firmware cannot read the new settings format. Keep a private copy of your settings for a downgrade.
+Keep a private copy of your network and mining settings before changing the flash layout or restoring factory defaults.
 
-Human-readable status text in the API and the serial monitor is now English. Update automation that compares those strings. Worker names, SSIDs and messages supplied by the pool retain their original text.
-
-## Editing the web interface
-
-For normal builds, open the sketch directly. The generated [HydraWeb.h](HydraWeb.h) ships with the source. Neither Python nor a separate filesystem upload is required to build the firmware.
-
-To change the interface, edit [the shared header](web/header.html), [the palette and layout](web/hydra.css) or one of the pages in [web](web/). The browser receives the [ESP8266 logo](web/hydra.svg) through a versioned URL. The dashboard polls after each response with a one-second delay. The console normally waits 1.5 seconds and uses its existing shorter interval when catching up with buffered events.
-
-After a web edit or a version change in [Master.h](Master.h), run these commands from this sketch directory with Python 3.9 or newer.
-
-~~~sh
-python3 pack_web.py
-python3 pack_web.py --check
-~~~
-
-The [packer](pack_web.py) inserts the shared header, sets the active page, adds the firmware version to asset URLs and gzip-compresses each file independently. Commit the regenerated header alongside the edited source. Increment the firmware version before distributing changed assets so browsers request fresh copies. The browser handles decompression. The Wemos sends the binary payloads directly from program flash. The browser update uses the same application image format.
+The API and serial monitor use English for status text. Worker names, SSIDs and messages supplied by the pool retain their original text.
 
 ## Serial commands
 
-Connect to the **ESP8266** at 115200 baud with a newline terminator. Wait for `I2C: workers enabled.` before scanning or assigning addresses. Follow the [worker instructions](../../Worker_firmware/ATmega8_Worker_firmware/README.md#worker-addresses) before using `assign`.
+Connect to the **ESP8266** at 115200 baud with a newline terminator. Wait for `I2C: workers enabled.` before scanning or assigning addresses. Follow the [worker instructions](../../Worker_firmware/README.md) before using `assign`.
 
 | Command | Action |
 | --- | --- |
@@ -195,7 +182,7 @@ Connect to the **ESP8266** at 115200 baud with a newline terminator. Wait for `I
 | `assign N` | Assign a single unconfigured worker to free slot `N`, from 1 to 36. |
 | `start` | Resume I²C after a watchdog pause or request immediate bus recovery. |
 
-Earlier installations can still use `asignar N` and `iniciar` as aliases for `assign N` and `start`.
+The serial console also accepts `asignar N` and `iniciar` as aliases for `assign N` and `start`.
 
 ## Verify operation
 
@@ -220,6 +207,21 @@ The lower-right button switches between a 450 px and a 680 px terminal, bounded 
 | Arduino IDE, Export Compiled Binary | `ESP8266_Master_firmware.ino.bin` in the exported build folder |
 | Arduino CLI | `build/wemos/ESP8266_Master_firmware.ino.bin` |
 | PlatformIO | `.pio/build/<environment>/firmware.bin` |
+
+## Editing the web interface
+
+For normal builds, open the sketch directly. The generated [HydraWeb.h](HydraWeb.h) ships with the source. Neither Python nor a separate filesystem upload is required to build the firmware.
+
+To change the interface, edit [the shared header](web/header.html), [the palette and layout](web/hydra.css) or one of the pages in [web](web/). The browser receives the [ESP8266 logo](web/hydra.svg) through a versioned URL. The dashboard polls after each response with a one-second delay. The console normally waits 1.5 seconds and uses its existing shorter interval when catching up with buffered events.
+
+After a web edit or a version change in [Master.h](Master.h), run these commands from this sketch directory with Python 3.9 or newer.
+
+~~~sh
+python3 pack_web.py
+python3 pack_web.py --check
+~~~
+
+The [packer](pack_web.py) inserts the shared header, sets the active page, adds the firmware version to asset URLs and gzip-compresses each file independently. Commit the regenerated header alongside the edited source. Increment the firmware version before distributing changed assets so browsers request fresh copies. The browser handles decompression. The Wemos sends the binary payloads directly from program flash. The browser update uses the same application image format.
 
 ## Troubleshooting
 
